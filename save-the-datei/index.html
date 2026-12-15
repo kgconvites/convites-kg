@@ -1,0 +1,1211 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Save the Date | Camila e Gustavo</title>
+<meta name="description" content="Save the Date de Camila e Gustavo. Em breve, o convite oficial.">
+<meta name="theme-color" content="#43000a">
+
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Save the Date">
+<meta property="og:title" content="Save the Date | Camila e Gustavo">
+<meta property="og:description" content="Uma data especial está chegando. Reserve esse dia!">
+<meta property="og:url" content="https://digital.kgconvites.com.br/new/">
+<meta property="og:image" content="https://digital.kgconvites.com.br/new/preview-whatsapp.jpg">
+<meta property="og:image:secure_url" content="https://digital.kgconvites.com.br/new/preview-whatsapp.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="675">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Save the Date | Camila e Gustavo">
+<meta name="twitter:description" content="Uma data especial está chegando. Reserve esse dia!">
+<meta name="twitter:image" content="https://digital.kgconvites.com.br/new/preview-whatsapp.jpg">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Great+Vibes&family=Playfair+Display:ital,wght@1,400;1,500&display=swap">
+
+<style>
+:root {
+  --velvet: #43000a;
+  --velvet-deep: #1b0205;
+  --cream: #f2e6cb;
+  --gold: #cda35c;
+  --gold-soft: #e3c58a;
+  --ink: #3a0008;
+  --display: "Great Vibes", "Snell Roundhand", cursive;
+  --serif: "Playfair Display", "Times New Roman", serif;
+  --body: "Cormorant Garamond", Georgia, serif;
+  color-scheme: dark;
+}
+
+html, body { height: 100%; }
+
+body {
+  margin: 0;
+  background: var(--velvet-deep);
+  color: var(--cream);
+  font-family: var(--body);
+  overflow: hidden;
+  -webkit-tap-highlight-color: transparent;
+}
+
+#stage {
+  position: relative;
+  width: min(100vw, calc(100dvh * 0.5625));
+  height: 100%;
+  margin: 0 auto;
+  overflow: hidden;
+  background: var(--velvet);
+  opacity: 0;
+  transition: opacity .6s ease;
+}
+
+#stage.ready { opacity: 1; }
+
+@media (min-aspect-ratio: 3/4) {
+  #stage {
+    box-shadow: 0 0 0 1px rgba(205,163,92,.18), 0 30px 90px rgba(0,0,0,.6);
+  }
+}
+
+.canvas {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 900px;
+  height: 1600px;
+  transform-origin: 50% 50%;
+  transform: translate(-50%, -50%) scale(var(--s, .5));
+}
+
+.layer { position: absolute; inset: 0; }
+
+img {
+  max-width: none;
+  display: block;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+/* Página interna */
+
+#invite {
+  visibility: hidden;
+  opacity: 0;
+  transform: scale(1.06);
+  transition: opacity 1.1s ease, transform 1.8s cubic-bezier(.2,.7,.2,1);
+  background: var(--velvet);
+}
+
+#invite.show {
+  visibility: visible;
+  opacity: 1;
+  transform: none;
+}
+
+#invite .bg {
+  position: absolute;
+  left: -1px;
+  top: -90px;
+  width: 902px;
+  height: 1600px;
+  -webkit-mask-image: linear-gradient(#000 90%, transparent 100%);
+  mask-image: linear-gradient(#000 90%, transparent 100%);
+}
+
+#veil {
+  position: absolute;
+  left: -1px;
+  top: -90px;
+  width: 902px;
+  height: 1600px;
+  touch-action: none;
+  cursor: grab;
+  transition: opacity 1s ease;
+}
+
+#veil.done {
+  opacity: 0;
+  pointer-events: none;
+}
+
+#frameTop {
+  position: absolute;
+  left: -1px;
+  top: -90px;
+  width: 902px;
+  height: 1600px;
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(#000 90%, transparent 100%);
+  mask-image: linear-gradient(#000 90%, transparent 100%);
+}
+
+#confetti {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 900px;
+  height: 1600px;
+  pointer-events: none;
+  z-index: 4;
+}
+
+.scratch-hint {
+  position: absolute;
+  left: 172px;
+  width: 560px;
+  top: 640px;
+  text-align: center;
+  pointer-events: none;
+  font: 600 30px/1.5 var(--body);
+  letter-spacing: .38em;
+  text-transform: uppercase;
+  color: var(--gold-soft);
+  padding-left: .38em;
+  text-shadow: 0 2px 10px rgba(30,0,6,.7);
+  opacity: 0;
+  transition: opacity .6s ease;
+  animation: breathe 2.4s ease-in-out infinite;
+}
+
+.scratch-hint small {
+  display: block;
+  margin-top: 14px;
+  font-size: 21px;
+  letter-spacing: .16em;
+  opacity: .9;
+}
+
+.scratch-hint.on { opacity: 1; }
+
+.scratch-hint.off {
+  opacity: 0 !important;
+  animation: none;
+}
+
+.title {
+  position: absolute;
+  left: 0;
+  width: 900px;
+  top: 56px;
+  text-align: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 26px;
+  font: 600 34px/1 var(--body);
+  letter-spacing: .5em;
+  text-transform: uppercase;
+  color: var(--gold-soft);
+  text-shadow: 0 2px 8px rgba(20,0,4,.6);
+}
+
+.title span { padding-left: .5em; }
+
+.title i {
+  display: block;
+  width: 90px;
+  height: 1.5px;
+  background: linear-gradient(90deg, transparent, var(--gold));
+}
+
+.title i:last-child {
+  background: linear-gradient(270deg, transparent, var(--gold));
+}
+
+.text {
+  position: absolute;
+  left: 70px;
+  width: 760px;
+  text-align: center;
+}
+
+.reveal {
+  opacity: 0;
+  transform: translateY(18px);
+  transition: opacity 1s ease, transform 1s cubic-bezier(.2,.7,.2,1);
+}
+
+.shown .reveal {
+  opacity: 1;
+  transform: none;
+}
+
+.shown .r2 { transition-delay: .25s; }
+.shown .r3 { transition-delay: .5s; }
+.shown .r4 { transition-delay: .7s; }
+.shown .r5 { transition-delay: .95s; }
+
+.names {
+  top: 1205px;
+  font: 400 128px/1.2 var(--display);
+  color: var(--cream);
+  white-space: nowrap;
+}
+
+.names .amp {
+  color: var(--gold);
+  font-size: .78em;
+  padding: 0 .1em;
+}
+
+.when {
+  top: 1368px;
+  font: 600 33px/1 var(--body);
+  letter-spacing: .32em;
+  text-transform: uppercase;
+  color: var(--cream);
+  padding-left: .32em;
+}
+
+.where {
+  top: 1412px;
+  font: italic 500 32px/1.2 var(--body);
+  letter-spacing: .06em;
+  color: var(--gold-soft);
+}
+
+.official {
+  top: 1466px;
+  font: italic 600 27px/1 var(--body);
+  letter-spacing: .3em;
+  text-transform: uppercase;
+  color: var(--gold-soft);
+  padding-left: .3em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 22px;
+}
+
+.official i {
+  display: block;
+  width: 56px;
+  height: 1.5px;
+  background: linear-gradient(90deg, transparent, var(--gold));
+}
+
+.official i:last-child {
+  background: linear-gradient(270deg, transparent, var(--gold));
+}
+
+.actions {
+  top: 1520px;
+  display: flex;
+  justify-content: center;
+  gap: 18px;
+}
+
+.pill {
+  appearance: none;
+  border: 1.5px solid var(--gold);
+  background: transparent;
+  color: var(--cream);
+  font: 600 21px/1 var(--body);
+  letter-spacing: .2em;
+  text-transform: uppercase;
+  text-decoration: none;
+  padding: 21px 28px 20px 30px;
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background .25s ease, color .25s ease, transform .15s ease;
+}
+
+.pill.main {
+  background: var(--cream);
+  color: var(--ink);
+  border-color: var(--cream);
+}
+
+.pill:hover {
+  background: var(--gold);
+  color: var(--ink);
+  border-color: var(--gold);
+}
+
+.pill:active { transform: scale(.97); }
+
+.pill:focus-visible {
+  outline: 3px solid var(--gold-soft);
+  outline-offset: 4px;
+}
+
+.music {
+  position: absolute;
+  right: 36px;
+  top: 120px;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  border: 1.5px solid var(--gold);
+  background: rgba(27,2,5,.35);
+  color: var(--cream);
+  cursor: pointer;
+  display: none;
+  place-items: center;
+  z-index: 5;
+}
+
+.music.on { display: grid; }
+
+.music svg {
+  width: 28px;
+  height: 28px;
+}
+
+/* Envelope */
+
+#envelope {
+  z-index: 5;
+  perspective: 2400px;
+  perspective-origin: 50% 25%;
+  transform-origin: 450px 1000px;
+  transition: transform 1.3s cubic-bezier(.55,0,.25,1), opacity 1.1s ease;
+}
+
+#envelope.leave {
+  transform: scale(1.5);
+  opacity: 0;
+  pointer-events: none;
+}
+
+#envelope.gone { display: none; }
+
+#vid {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 900px;
+  height: 1600px;
+  object-fit: cover;
+  display: block;
+  background: var(--velvet);
+}
+
+#envelope.fadeout {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.flap {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 900px;
+  height: 1085px;
+  transform-origin: 50% 0;
+  transition: transform 1.9s cubic-bezier(.5,0,.25,1), filter 1.9s ease;
+  filter: drop-shadow(0 18px 22px rgba(0,0,0,.45));
+}
+
+.flap img {
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+
+.opening .flap {
+  transform: rotateX(118deg);
+  filter: brightness(.85) drop-shadow(0 0 30px rgba(255,236,170,.6));
+}
+
+.edge {
+  position: absolute;
+  left: 0;
+  top: 0;
+  overflow: visible;
+  pointer-events: none;
+  transition: opacity .5s ease;
+}
+
+.edge path {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 120 1000;
+  animation: edgeRun 4.2s cubic-bezier(.45,0,.55,1) infinite;
+}
+
+#edgeGlow {
+  stroke: #ffe9a8;
+  stroke-width: 16;
+  filter: url(#edgeBlur);
+  opacity: .95;
+}
+
+#edgeCore {
+  stroke: #fffaf0;
+  stroke-width: 4.5;
+}
+
+@keyframes edgeRun {
+  0% { stroke-dashoffset: 120; }
+  78%, 100% { stroke-dashoffset: -1000; }
+}
+
+.opening .edge { opacity: 0; }
+
+.light {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 900px;
+  height: 1100px;
+  opacity: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse 520px 460px at 50% 88%, #fffdf2 0%, #ffeec2 32%, #e9bd75 62%, #7d3b1c 100%);
+  transition: opacity 1.1s ease .35s;
+}
+
+.opening .light { opacity: 1; }
+
+#flash {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(circle at 450px 1000px, #ffffff 0%, #fff6dc 38%, #f4dca6 100%);
+  transition: opacity 1s ease;
+}
+
+#flash.on { opacity: 1; }
+
+#flash.out {
+  opacity: 0;
+  transition-duration: 1.6s;
+}
+
+.ring {
+  position: absolute;
+  left: 340px;
+  top: 888px;
+  width: 220px;
+  height: 220px;
+  border-radius: 50%;
+  border: 2px solid rgba(227,197,138,.75);
+  animation: ring 2.4s ease-out infinite;
+  pointer-events: none;
+}
+
+.ring.r2 { animation-delay: 1.2s; }
+
+@keyframes ring {
+  0% { transform: scale(.6); opacity: .95; }
+  100% { transform: scale(1.6); opacity: 0; }
+}
+
+.glow {
+  position: absolute;
+  left: 300px;
+  top: 832px;
+  width: 300px;
+  height: 300px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255,236,170,.75), rgba(255,226,150,0) 65%);
+  opacity: 0;
+  pointer-events: none;
+  animation: sealpulse 3.2s ease-in-out infinite;
+}
+
+@keyframes sealpulse {
+  0%, 100% { opacity: .15; transform: scale(.85); }
+  50% { opacity: .85; transform: scale(1.05); }
+}
+
+.opening .glow { animation: glow 1.2s ease-out forwards; }
+
+@keyframes glow {
+  0% { opacity: 0; transform: scale(.6); }
+  30% { opacity: 1; }
+  100% { opacity: 0; transform: scale(1.6); }
+}
+
+.tap-hint {
+  position: absolute;
+  left: 0;
+  width: 900px;
+  top: 1130px;
+  text-align: center;
+  font: 600 27px/1 var(--body);
+  letter-spacing: .42em;
+  text-transform: uppercase;
+  color: var(--gold-soft);
+  padding-left: .42em;
+  animation: breathe 2.4s ease-in-out infinite;
+  transition: opacity .4s ease;
+  pointer-events: none;
+}
+
+.opening .tap-hint,
+.opening .ring {
+  opacity: 0;
+  animation: none;
+}
+
+@keyframes breathe {
+  0%, 100% { opacity: .55; }
+  50% { opacity: 1; }
+}
+
+.env-in { animation: envIn 1s ease both; }
+
+@keyframes envIn {
+  from { opacity: 0; transform: scale(1.03); }
+  to { opacity: 1; transform: none; }
+}
+
+#open {
+  position: absolute;
+  left: 330px;
+  top: 878px;
+  width: 240px;
+  height: 240px;
+  border-radius: 50%;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+#open:focus-visible {
+  outline: 3px solid var(--gold-soft);
+  outline-offset: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ring, .tap-hint, .env-in, .scratch-hint, .glow, .edge path {
+    animation: none;
+  }
+
+  .flap, #envelope, #invite, .reveal {
+    transition-duration: .01s;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<main id="stage" aria-label="Convite de casamento">
+<div class="canvas" id="canvas">
+
+<section class="layer" id="invite">
+<img class="bg" id="bg" src="inner.jpg" alt="Foto do casal dentro de uma moldura de renda" width="902" height="1600">
+
+<canvas id="veil" width="902" height="1600" aria-label="Película de raspadinha sobre a foto. Passe o dedo para raspar."></canvas>
+<canvas id="frameTop" width="902" height="1600" aria-hidden="true"></canvas>
+
+<div class="scratch-hint" id="scratchHint">
+Raspe a foto
+<small>passe o dedo sobre a película</small>
+</div>
+
+<div class="title" aria-label="Save the date">
+<i></i><span>Save the date</span><i></i>
+</div>
+
+<div class="text names reveal r2" id="names"></div>
+<div class="text when reveal r3" id="when"></div>
+<div class="text where reveal r4" id="where"></div>
+
+<div class="text official reveal r4">
+<i></i><span>Aguarde o convite oficial</span><i></i>
+</div>
+
+<div class="text actions reveal r5">
+<a class="pill main" id="btnCal" target="_blank" rel="noopener">Salvar data</a>
+<a class="pill" id="btnMap" target="_blank" rel="noopener">Como chegar</a>
+<a class="pill" id="btnRsvp" target="_blank" rel="noopener" hidden>Confirmar</a>
+</div>
+
+<canvas id="confetti" width="900" height="1600" aria-hidden="true"></canvas>
+
+<button class="music" id="music" type="button" aria-label="Ligar ou desligar a música">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+<path d="M11 5 6 9H3v6h3l5 4V5z"/>
+<path id="mwave" d="M15.5 8.5a5 5 0 0 1 0 7M18.5 6a9 9 0 0 1 0 12"/>
+</svg>
+</button>
+</section>
+
+<div id="flash"></div>
+
+<section class="layer" id="envelope">
+<div class="layer env-in" id="envInner">
+<video id="vid" src="envelope.mp4" poster="poster.jpg" playsinline webkit-playsinline preload="auto" disablepictureinpicture></video>
+<div class="ring"></div>
+<div class="ring r2"></div>
+<div class="tap-hint">Toque no selo</div>
+</div>
+
+<button id="open" type="button" aria-label="Tocar no selo para abrir o convite"></button>
+</section>
+
+</div>
+</main>
+
+<script>
+(function () {
+
+var CONFIG = {
+  names: ["Camila", "Gustavo"],
+  dateText: "15 · 06 · 2027",
+  start: "2027-06-15T16:00",
+  hours: 5,
+  timezone: "America/Sao_Paulo",
+  venue: "Villa Montalcino · Vale das Hortênsias, SP",
+  address: "Villa Montalcino, Vale das Hortênsias, SP",
+  whatsapp: "",
+  music: "music.mp3"
+};
+
+var $ = function (id) {
+  return document.getElementById(id);
+};
+
+var stage = $("stage");
+var canvas = $("canvas");
+var reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+$("names").innerHTML = CONFIG.names[0] + ' <span class="amp">&amp;</span> ' + CONFIG.names[1];
+$("when").textContent = CONFIG.dateText;
+$("where").textContent = CONFIG.venue;
+
+function pad(n) {
+  return (n < 10 ? "0" : "") + n;
+}
+
+function stamp(d) {
+  return d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) +
+    "T" + pad(d.getHours()) + pad(d.getMinutes()) + "00";
+}
+
+var st = new Date(CONFIG.start);
+var en = new Date(st.getTime() + CONFIG.hours * 3600000);
+
+var title = "Casamento " + CONFIG.names[0] + " e " + CONFIG.names[1];
+
+$("btnCal").href =
+  "https://calendar.google.com/calendar/render?action=TEMPLATE" +
+  "&text=" + encodeURIComponent(title) +
+  "&dates=" + stamp(st) + "/" + stamp(en) +
+  "&ctz=" + encodeURIComponent(CONFIG.timezone) +
+  "&location=" + encodeURIComponent(CONFIG.address) +
+  "&details=" + encodeURIComponent("Convite de casamento de " + CONFIG.names[0] + " e " + CONFIG.names[1] + ".");
+
+$("btnMap").href =
+  "https://www.google.com/maps/search/?api=1&query=" +
+  encodeURIComponent(CONFIG.address);
+
+if (CONFIG.whatsapp) {
+  $("btnRsvp").hidden = false;
+  $("btnRsvp").href =
+    "https://wa.me/" + CONFIG.whatsapp +
+    "?text=" + encodeURIComponent("Olá! Confirmo presença no casamento de " + CONFIG.names[0] + " e " + CONFIG.names[1] + ".");
+}
+
+/* Escala do palco */
+
+function fit() {
+  var s = Math.max(stage.clientWidth / 900, stage.clientHeight / 1600);
+  canvas.style.setProperty("--s", s);
+
+  var n = $("names");
+  var max = 680;
+  var k = 128;
+
+  n.style.fontSize = k + "px";
+
+  var r = document.createRange();
+  r.selectNodeContents(n);
+
+  var w = r.getBoundingClientRect().width / s;
+
+  if (w > max) {
+    n.style.fontSize = Math.floor(k * max / w) + "px";
+  }
+}
+
+window.addEventListener("resize", fit);
+fit();
+
+/* Película de raspadinha */
+
+var veil = $("veil");
+var vctx = veil.getContext("2d");
+var bg = $("bg");
+
+var OV = {
+  cx: 448,
+  cy: 770,
+  rx: 273,
+  ry: 401
+};
+
+var OVV = {
+  cx: 448,
+  cy: 770,
+  rx: 280,
+  ry: 408
+};
+
+var BRUSH = 100;
+
+function drawFrameTop() {
+  var f = $("frameTop");
+  var c = f.getContext("2d");
+
+  c.clearRect(0, 0, f.width, f.height);
+  c.drawImage(bg, 0, 0, f.width, f.height);
+
+  c.globalCompositeOperation = "destination-out";
+  c.beginPath();
+  c.ellipse(OV.cx, OV.cy, OV.rx, OV.ry, 0, 0, Math.PI * 2);
+  c.fill();
+  c.globalCompositeOperation = "source-over";
+}
+
+function drawVeil() {
+  drawFrameTop();
+
+  var W = veil.width;
+  var H = veil.height;
+  var x0 = OVV.cx - OVV.rx;
+  var y0 = OVV.cy - OVV.ry;
+  var w = OVV.rx * 2;
+  var h = OVV.ry * 2;
+
+  vctx.save();
+
+  vctx.beginPath();
+  vctx.ellipse(OVV.cx, OVV.cy, OVV.rx, OVV.ry, 0, 0, Math.PI * 2);
+  vctx.clip();
+
+  var g = vctx.createLinearGradient(x0, y0, x0 + w, y0 + h);
+
+  g.addColorStop(0, "#6e0f20");
+  g.addColorStop(.28, "#9a2238");
+  g.addColorStop(.5, "#6a0c1d");
+  g.addColorStop(.74, "#8f1c31");
+  g.addColorStop(1, "#5a0817");
+
+  vctx.fillStyle = g;
+  vctx.fillRect(x0, y0, w, h);
+
+  vctx.globalAlpha = .13;
+  vctx.fillStyle = "#ffd9de";
+
+  for (var i = -2; i < 9; i++) {
+    vctx.beginPath();
+    vctx.moveTo(x0 + i * 90, y0);
+    vctx.lineTo(x0 + i * 90 + 34, y0);
+    vctx.lineTo(x0 + i * 90 + 34 + h * .45, y0 + h);
+    vctx.lineTo(x0 + i * 90 + h * .45, y0 + h);
+    vctx.closePath();
+    vctx.fill();
+  }
+
+  vctx.globalAlpha = 1;
+
+  for (var j = 0; j < 14000; j++) {
+    var x = x0 + Math.random() * w;
+    var y = y0 + Math.random() * h;
+
+    vctx.fillStyle = Math.random() < .5
+      ? "rgba(255,200,208,.16)"
+      : "rgba(30,0,6,.22)";
+
+    vctx.fillRect(x, y, 2, 2);
+  }
+
+  var v = vctx.createRadialGradient(
+    OVV.cx, OVV.cy, OVV.ry * .5,
+    OVV.cx, OVV.cy, OVV.ry * 1.05
+  );
+
+  v.addColorStop(0, "rgba(20,0,5,0)");
+  v.addColorStop(1, "rgba(20,0,5,.45)");
+
+  vctx.fillStyle = v;
+  vctx.fillRect(x0, y0, w, h);
+
+  vctx.restore();
+}
+
+var GW = 36;
+var GH = 64;
+var probe = document.createElement("canvas");
+
+probe.width = GW;
+probe.height = GH;
+
+var pctx = probe.getContext("2d", { willReadFrequently: true });
+var pts = [];
+
+for (var gy = 0; gy < GH; gy++) {
+  for (var gx = 0; gx < GW; gx++) {
+    var px = (gx + .5) / GW * veil.width;
+    var py = (gy + .5) / GH * veil.height;
+
+    var dx = (px - OV.cx) / OV.rx;
+    var dy = (py - OV.cy) / OV.ry;
+
+    if (dx * dx + dy * dy < .92) {
+      pts.push((gy * GW + gx) * 4 + 3);
+    }
+  }
+}
+
+function clearedRatio() {
+  pctx.clearRect(0, 0, GW, GH);
+  pctx.drawImage(veil, 0, 0, GW, GH);
+
+  var d = pctx.getImageData(0, 0, GW, GH).data;
+  var c = 0;
+
+  for (var i = 0; i < pts.length; i++) {
+    if (d[pts[i]] < 90) c++;
+  }
+
+  return c / pts.length;
+}
+
+var finished = false;
+var last = null;
+var touched = false;
+var lastCheck = 0;
+
+function scratchLine(x0, y0, x1, y1) {
+  vctx.save();
+  vctx.globalCompositeOperation = "destination-out";
+  vctx.lineCap = "round";
+  vctx.lineJoin = "round";
+  vctx.lineWidth = BRUSH;
+  vctx.beginPath();
+  vctx.moveTo(x0, y0);
+  vctx.lineTo(x1, y1);
+  vctx.stroke();
+  vctx.restore();
+}
+
+function toCanvas(e) {
+  var r = veil.getBoundingClientRect();
+
+  return {
+    x: (e.clientX - r.left) * veil.width / r.width,
+    y: (e.clientY - r.top) * veil.height / r.height
+  };
+}
+
+function check(force) {
+  var now = performance.now();
+
+  if (!force && now - lastCheck < 180) return;
+
+  lastCheck = now;
+
+  if (clearedRatio() > .5) reveal();
+}
+
+function firstTouch() {
+  if (!touched) {
+    touched = true;
+    $("scratchHint").classList.add("off");
+  }
+}
+
+veil.addEventListener("pointerdown", function (e) {
+  if (finished) return;
+
+  veil.setPointerCapture(e.pointerId);
+  firstTouch();
+
+  last = toCanvas(e);
+  scratchLine(last.x, last.y, last.x, last.y);
+});
+
+veil.addEventListener("pointermove", function (e) {
+  if (!last || finished) return;
+
+  var p = toCanvas(e);
+
+  scratchLine(last.x, last.y, p.x, p.y);
+  last = p;
+
+  check(false);
+});
+
+["pointerup", "pointercancel"].forEach(function (n) {
+  veil.addEventListener(n, function () {
+    last = null;
+    if (!finished) check(true);
+  });
+});
+
+/* Confetes */
+
+var cv = $("confetti");
+var cx = cv.getContext("2d");
+var parts = [];
+var raf = 0;
+
+var COLORS = [
+  "#6b0c1c", "#8c1426", "#a31f36",
+  "#b83349", "#7d1022", "#d4566b"
+];
+
+function burst() {
+  if (reduce) return;
+
+  parts = [];
+
+  var origins = [
+    { x: 452, y: 700, n: 110 },
+    { x: 60, y: 1000, n: 60 },
+    { x: 840, y: 1000, n: 60 }
+  ];
+
+  origins.forEach(function (o, oi) {
+    for (var i = 0; i < o.n; i++) {
+      var a = oi === 0
+        ? Math.random() * Math.PI * 2
+        : (oi === 1
+          ? -Math.PI / 2 + (Math.random() * .9)
+          : -Math.PI / 2 - (Math.random() * .9));
+
+      var sp = oi === 0
+        ? 9 + Math.random() * 14
+        : 18 + Math.random() * 14;
+
+      parts.push({
+        x: o.x,
+        y: o.y,
+        vx: Math.cos(a) * sp,
+        vy: Math.sin(a) * sp - (oi === 0 ? 4 : 6),
+        w: 12 + Math.random() * 14,
+        h: 20 + Math.random() * 18,
+        rot: Math.random() * 6.28,
+        vr: (Math.random() - .5) * .3,
+        tilt: Math.random() * 6.28,
+        vt: .08 + Math.random() * .16,
+        c: COLORS[(Math.random() * COLORS.length) | 0],
+        round: Math.random() < .25,
+        life: 0
+      });
+    }
+  });
+
+  var t0 = performance.now();
+
+  cancelAnimationFrame(raf);
+
+  (function loop(ts) {
+    cx.clearRect(0, 0, 900, 1600);
+
+    var alive = false;
+
+    parts.forEach(function (p) {
+      p.vy += .55;
+      p.vx *= .985;
+      p.vy *= .985;
+      p.x += p.vx;
+      p.y += p.vy;
+      p.rot += p.vr;
+      p.tilt += p.vt;
+      p.life++;
+
+      if (p.y < 1750) alive = true;
+      else return;
+
+      var fade = Math.min(1, Math.max(0, (1750 - p.y) / 250));
+
+      cx.save();
+      cx.globalAlpha = fade;
+      cx.translate(p.x, p.y);
+      cx.rotate(p.rot);
+      cx.scale(1, Math.cos(p.tilt));
+
+      cx.fillStyle = p.c;
+      cx.strokeStyle = "rgba(255,225,230,.55)";
+      cx.lineWidth = 1.5;
+
+      if (p.round) {
+        cx.beginPath();
+        cx.arc(0, 0, p.w / 2, 0, 6.28);
+        cx.fill();
+        cx.stroke();
+      } else {
+        cx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+        cx.strokeRect(-p.w / 2, -p.h / 2, p.w, p.h);
+      }
+
+      cx.restore();
+    });
+
+    if (alive && ts - t0 < 6500) {
+      raf = requestAnimationFrame(loop);
+    } else {
+      cx.clearRect(0, 0, 900, 1600);
+    }
+
+  })(t0);
+}
+
+function reveal() {
+  if (finished) return;
+
+  finished = true;
+
+  $("scratchHint").classList.add("off");
+  veil.classList.add("done");
+
+  burst();
+
+  setTimeout(function () {
+    $("invite").classList.add("shown");
+  }, reduce ? 10 : 600);
+}
+
+/* Música */
+
+var audio = null;
+var playing = false;
+
+function setMusic(on) {
+  if (!audio) return;
+
+  playing = on;
+
+  if (on) {
+    audio.play().catch(function () {
+      playing = false;
+    });
+  } else {
+    audio.pause();
+  }
+
+  $("mwave").style.opacity = on ? 1 : .15;
+}
+
+if (CONFIG.music) {
+  audio = new Audio(CONFIG.music);
+  audio.loop = true;
+
+  $("music").classList.add("on");
+  $("mwave").style.opacity = .15;
+
+  $("music").addEventListener("click", function () {
+    setMusic(!playing);
+  });
+}
+
+/* Abrir envelope */
+
+var opened = false;
+
+function open() {
+  if (opened) return;
+
+  opened = true;
+
+  var env = $("envelope");
+  var inv = $("invite");
+  var v = $("vid");
+  var done = false;
+
+  env.classList.add("opening");
+  $("open").hidden = true;
+
+  if (audio) setMusic(true);
+
+  function finish() {
+    if (done) return;
+
+    done = true;
+
+    drawVeil();
+    inv.classList.add("show");
+    env.classList.add("fadeout");
+
+    setTimeout(function () {
+      env.classList.add("gone");
+    }, 1600);
+
+    setTimeout(function () {
+      if (!touched) $("scratchHint").classList.add("on");
+    }, 1400);
+  }
+
+  if (reduce) {
+    finish();
+    return;
+  }
+
+  v.addEventListener("ended", finish);
+
+  v.addEventListener("error", function () {
+    setTimeout(finish, 600);
+  });
+
+  setTimeout(finish, 9500);
+
+  v.muted = true;
+
+  var pr = v.play();
+
+  if (pr && pr.catch) pr.catch(finish);
+}
+
+$("open").addEventListener("click", open);
+
+/* Início */
+
+var pending = document.querySelectorAll("img").length + 1;
+var started = false;
+
+function go() {
+  if (started) return;
+
+  started = true;
+  fit();
+  stage.classList.add("ready");
+}
+
+function one() {
+  if (--pending <= 0) go();
+}
+
+Array.prototype.forEach.call(document.querySelectorAll("img"), function (im) {
+  if (im.complete && im.naturalWidth) {
+    one();
+  } else {
+    im.addEventListener("load", one);
+    im.addEventListener("error", one);
+  }
+});
+
+var vv = $("vid");
+
+if (vv.readyState >= 2) {
+  one();
+} else {
+  vv.addEventListener("loadeddata", one);
+  vv.addEventListener("error", one);
+}
+
+if (document.fonts && document.fonts.ready) {
+  document.fonts.ready.then(fit);
+}
+
+setTimeout(go, 2500);
+
+})();
+</script>
+
+</body>
+</html>
