@@ -15,4 +15,4 @@ Cloudflare Pages, branch de produção `main`, sem framework nem compilação (c
 
 ## Segurança de entrega
 
-Crie uma branch por alteração, confira cada referência de mídia e valide o convite no preview antes de integrar em `main`. Não apague projetos, branches de backup nem arquivos de convites já enviados. Não use a raiz para novos convites. Uma página personalizada de erro 404 deverá ser ativada somente depois de validar os endereços entregues.
+Crie uma branch por alteração, confira cada referência de mídia e valide o convite no preview antes de integrar em `main`. Não apague projetos, branches de backup nem arquivos de convites já enviados. Não use a raiz para novos convites. A página `404.html` impede que endereços inexistentes exibam o convite da raiz. O endereço oficial do casamento, confirmado no `og:url` de seu HTML, é `https://digital.kgconvites.com.br/casamentowesleyemaysa/`. O arquivo da raiz continua preservado. Antes da publicação, valide ambas as rotas e os endereços antigos no ambiente de prévia.
