@@ -1,64 +1,50 @@
-# KG Convites · Convites digitais
+# KG Convites · Manual de publicação
 
-Um único repositório de trabalho, um projeto de hospedagem e um endereço para cada convite. A raiz é uma página neutra da KG, não um convite.
+**Um repositório, um domínio e uma pasta por convite.**  
+Repositório oficial: `kgconvites/convites-kg`.  
+Domínio: `https://digital.kgconvites.com.br/`.
+
+## Como criar um convite
+
+1. Prepare uma pasta única, por exemplo `alice-5-anos` (minúsculas, sem espaços ou acentos).
+2. Coloque dentro dela o arquivo `index.html` e todas as mídias usadas. Use caminhos relativos e nomes idênticos aos arquivos.
+3. Para a prévia do WhatsApp, prefira um único arquivo `preview.jpg`, `preview.png`, `preview.webp` ou `preview.jpeg`, na pasta do convite ou em `imagens/`. O HTML deve ter as metatags de título, descrição e URL. Se usar prévia personalizada, mantenha o endereço correto em `og:image`.
+4. Envie a pasta ao GitHub em uma branch separada. Não substitua a página `index.html` da raiz.
+5. Abra o pull request e espere a validação automática. Corrija arquivos faltantes, nomes ou referências quebradas; a prévia do Pages permite testar antes de integrar.
+6. Abra a prévia no celular: envelope, vídeo, música, localização, RSVP, presentes, compartilhamento e todas as telas. Os testes automáticos não substituem essa conferência.
+7. Integre em `main` somente após aprovar. **A integração por si só não publica em produção.**
+
+## Publicação manual
+
+- No GitHub, acesse **Actions → Publicar KG Convites → Run workflow**.
+- Escolha `main` e confirme **Run workflow**.
+- A automação valida os arquivos, prepara o pacote, otimiza prévias de convites novos (quando a imagem segue o padrão) e publica no Pages existente.
+- Aguarde o status verde e confira o link real no celular antes de entregar.
+- Alternativa para a assistente técnica: um commit em `main` com a mensagem exata `release: publicar KG Convites` autoriza uma publicação. Commits comuns não publicam.
+
+O endereço do novo convite será `https://digital.kgconvites.com.br/nome-da-pasta/`.
 
 ## Estrutura
 
-```text
-convites-kg/
-├── index.html                    página inicial da KG
-├── 404.html                      endereço não encontrado
-├── _redirects                    compatibilidade com links antigos
-├── casamentowesleyemaysa/         entregue — não alterar
-├── melissa1ano/
-│   ├── index.html
-│   ├── preview.jpg
-│   └── music.mp3
-└── save-the-date/
-    ├── index.html
-    └── mídias do próprio convite
-```
+- `index.html`: página neutra KG.
+- `404.html`: endereço inválido.
+- `_redirects`: compatibilidade com links antigos.
+- `casamentowesleyemaysa/`, `melissa1ano/`, `save-the-date/`: convites existentes.
+- `scripts/` e `tests/`: ferramentas de validação.
+- `.github/workflows/`: validação e publicação manual.
 
-## Como publicar um convite novo
+## Proteções
 
-1. Prepare uma pasta com um nome único, em letras minúsculas, sem espaços nem acentos (ex.: `alice-5-anos`).
-2. Dentro dela, coloque o arquivo principal com o nome exato `index.html` e todas as imagens, músicas e vídeos usados por ele. Não envie o ZIP fechado, nem crie outra pasta desnecessária dentro dessa pasta.
-3. Use os nomes exatos dos arquivos no HTML, inclusive maiúsculas e minúsculas. Prefira caminhos relativos (ex.: `preview.jpg`, `music.mp3`).
-4. No GitHub, abra este repositório e envie a pasta em uma branch de trabalho. Se estiver usando Add file > Upload files, envie os arquivos para dentro da pasta; não substitua o `index.html` da raiz.
-5. Abra um pull request e aguarde a prévia do Cloudflare Pages, se estiver configurada. Teste em um celular: abertura, imagens, música, vídeo, botões, localização e confirmação de presença.
-6. Depois de aprovar a prévia, integre a alteração em `main`. Confira o deployment de produção no Cloudflare e abra o endereço real antes de entregar.
-7. O padrão do endereço é `https://digital.kgconvites.com.br/nome-da-pasta/`. Copie esse endereço, não a URL do GitHub ou da prévia.
+- O casamento entregue é protegido pelo identificador Git de sua pasta. Uma alteração na pasta bloqueia a publicação.
+- O preparo do pacote preserva integralmente os três convites existentes; a otimização automática aplica-se apenas aos novos.
+- Arquivos soltos na raiz, pastas sem index, extensões duplicadas, links locais quebrados em convites novos e arquivos acima de 25 MiB bloqueiam a publicação.
+- Referências dinâmicas JavaScript e serviços externos devem ser conferidos manualmente. Avisos de OG nos convites antigos não alteram o conteúdo já entregue.
+- A publicação não inclui arquivos de automação, documentação ou testes. Nunca coloque senhas, tokens ou documentos pessoais na pasta dos convites.
+- Preserve o endereço oficial do casamento: https://digital.kgconvites.com.br/casamentowesleyemaysa/
+- O repositório antigo está arquivado. O backup anterior à faxina permanece em `backup/pre-faxina-2026-12-18`.
 
-**Não crie outro repositório, outro projeto Cloudflare ou outro domínio para cada cliente.**
+## Infraestrutura
 
-## Prévia no WhatsApp
-
-Nos convites novos, configure o título, a descrição, o `og:image` (endereço HTTPS completo da imagem) e o `og:url` (endereço HTTPS completo do convite). Teste a prévia antes de entregar.
-
-## Endereços
-
-- Casamento entregue (preservado): https://digital.kgconvites.com.br/casamentowesleyemaysa/
-- Melissa (endereço planejado; validar após publicação): https://digital.kgconvites.com.br/melissa1ano/
-- Save the Date (endereço planejado; validar após publicação): https://digital.kgconvites.com.br/save-the-date/
-
-Melissa: HTML e mídias originais preservados. O HTML contém imagens embutidas e som gerado por código; o arquivo music.mp3 e a imagem preview.jpg estão disponíveis, mas ainda não foram vinculados ao HTML.
-
-## Hospedagem
-
-Configuração desejada no projeto **Cloudflare Pages** existente (confirmar antes de aplicar):
-- Repositório: `kgconvites/convites-kg`.
-- Branch de produção: `main`.
-- Framework: nenhum (site estático).
-- Comando de build: vazio (ou `exit 0` se exigido).
-- Diretório de saída: raiz (`.`).
-- Domínio personalizado: `digital.kgconvites.com.br`, sem alteração.
-- Prévias de branches: habilitadas para testar antes de publicar.
-
-Não exclua ou desconecte o projeto atualmente em produção antes de verificar a configuração, o casamento e os endereços antigos.
-
-## Cuidados
-
-- Não renomeie nem apague convites já entregues.
-- Se o link estiver errado, mantenha compatibilidade via `_redirects`. A página `404.html` evita servir um convite errado para uma rota inexistente.
-- Não coloque senhas, tokens, documentos ou dados pessoais desnecessários neste repositório público.
-- O conteúdo anterior à organização está na branch `backup/pre-faxina-2026-12-18`. O repositório antigo `convites-digitais` deve permanecer intacto até a migração ser testada; depois poderá ser arquivado.
+Cloudflare Pages: projeto `convites-kg`, branch de produção `main`, domínio existente.
+Não crie outro projeto nem altere DNS/domínio. A publicação automática de produção deve estar desativada; mantenha prévias de branches para testes.
+O token de publicação fica em GitHub Actions Secrets como `CLOUDFLARE_API_TOKEN` (somente Pages Write na conta KG). Nunca o coloque no código. Revogue tokens de manutenção quando não forem mais necessários.
