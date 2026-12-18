@@ -1,4 +1,4 @@
-name: Auditoria temporaria KG
+name: Validacao de links KG
 on:
   push:
     branches:
@@ -7,95 +7,65 @@ permissions: {}
 jobs:
   audit:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 7
     steps:
-      - name: Conferir Cloudflare e links sem modificar
-        env:
-          CF_TOKEN: ${{ secrets.CLOUDFLARE_AUDIT_TOKEN }}
+      - name: Conferir respostas publicas e integridade
         shell: bash
         run: |
           python3 - <<'PY'
-          import os, json, urllib.request, urllib.error, hashlib, urllib.parse
-          token = os.environ.get("CF_TOKEN")
-          account = "54f59a1752d744ea2ed8a4308e8ab58d"
-          if not token:
-              raise SystemExit("CLOUDFLARE_AUDIT_TOKEN ausente")
-          api = "https://api.cloudflare.com/client/v4/accounts/" + account
-          def get(path):
-              try:
-                  req = urllib.request.Request(api + path, headers={"Authorization": "Bearer " + token, "Accept": "application/json"}, method="GET")
-                  with urllib.request.urlopen(req, timeout=20) as res:
-                      data = json.load(res)
-                  if not data.get("success"):
-                      print("CF_API", path, "erro", [x.get("code") for x in data.get("errors", [])])
-                      return None
-                  return data.get("result")
-              except urllib.error.HTTPError as e:
-                  print("CF_API", path, "HTTP", e.code)
-                  return None
-              except Exception as e:
-                  print("CF_API", path, type(e).__name__)
-                  return None
-          def emit(name, obj):
-              print(name, json.dumps(obj, ensure_ascii=True, sort_keys=True))
-          known_projects = {"convites-kg", "convites-digitais"}
-          known_workers = {"convites-kg", "convites-digitais", "save-the-date", "melissa-1-ano", "kg-checkin"}
-          pages = get("/pages/projects")
-          if isinstance(pages, list):
-              emit("PAGES_COUNT", len(pages))
-              for p in pages:
-                  name = p.get("name")
-                  if name not in known_projects:
-                      continue
-                  cfg = p.get("build_config") or {}
-                  src = (p.get("source") or {}).get("config") or {}
-                  dep = p.get("canonical_deployment") or {}
-                  meta = (dep.get("deployment_trigger") or {}).get("metadata") or {}
-                  emit("PAGES", {"name":name,"subdomain":p.get("subdomain"),"production_branch":p.get("production_branch"),"git_owner":src.get("owner"),"git_repo":src.get("repo_name"),"production_branch_enabled":src.get("production_deployments_enabled"),"build_command":cfg.get("build_command"),"destination_dir":cfg.get("destination_dir"),"root_dir":cfg.get("root_dir"),"production_commit":meta.get("commit_hash")})
-                  domains = get("/pages/projects/"+name+"/domains")
-                  if isinstance(domains, list):
-                      emit("PAGES_DOMAINS", {"name":name,"domains":[{"name":x.get("name"),"status":x.get("status")} for x in domains]})
-          workers = get("/workers/scripts")
-          if isinstance(workers, list):
-              emit("WORKERS_COUNT", len(workers))
-              for w in workers:
-                  name = w.get("id") or w.get("name")
-                  if name not in known_workers:
-                      continue
-                  tag = w.get("tag")
-                  emit("WORKER", {"name":name,"modified_on":w.get("modified_on"),"has_tag":bool(tag)})
-                  if tag:
-                      triggers = get("/builds/workers/"+urllib.parse.quote(str(tag),safe="")+"/triggers")
-                      if isinstance(triggers, list):
-                          emit("WORKER_BUILDS",{"name":name,"triggers":[{"branch_includes":x.get("branch_includes"),"branch_excludes":x.get("branch_excludes"),"build_command":x.get("build_command"),"deploy_command":x.get("deploy_command"),"root_directory":x.get("root_directory")} for x in triggers]})
-          wd = get("/workers/domains")
-          if isinstance(wd, list):
-              emit("WORKER_CUSTOM_DOMAINS", [{"hostname":x.get("hostname"),"service":x.get("service")} for x in wd if x.get("service") in known_workers])
-          def verify(host, path, expected=None):
-              url = host + path
-              try:
-                  with urllib.request.urlopen(urllib.request.Request(url, headers={"Accept-Encoding":"identity","User-Agent":"KG-Convites-Link-Check/1.0"}), timeout=25) as res:
-                      body = res.read(26 * 1024 * 1024)
-                      digest = hashlib.sha1(("blob "+str(len(body))+"\0").encode() + body).hexdigest()
-                      emit("LINK", {"host":host,"path":path,"http":res.status,"final_path":urllib.parse.urlsplit(res.geturl()).path,"expected_match":None if expected is None else expected==digest,"bytes":len(body)})
-              except urllib.error.HTTPError as e:
-                  emit("LINK", {"host":host,"path":path,"http":e.code})
-              except Exception as e:
-                  emit("LINK", {"host":host,"path":path,"error":type(e).__name__})
+          import json, hashlib, urllib.request, urllib.parse, urllib.error, re
+          from concurrent.futures import ThreadPoolExecutor
           preview = "https://e6fb0fa1.convites-kg.pages.dev"
           live = "https://digital.kgconvites.com.br"
-          tests = [("/", "48881d5fa221b68f2cd8b1d197d95250f0f54f9c"),
-                    ("/casamentowesleyemaysa/","9e6115d8b65fdc486acbc96ff79795d964b891c3"),
-                    ("/casamentowesleyemaysa/preview-wm.jpg","914f3b6e5bc2c964d5cbbaa6052ace7dc4625f7a"),
-                    ("/melissa1ano/","8ee35d85dbde0504af299594320398d70f17fc35"),
-                    ("/save-the-date/","2a977304719cf32459decddd9bf43535f80bf191"),
-                    ("/save-the-datei/", "2a977304719cf32459decddd9bf43535f80bf191"),
-                    ("/aniversariomelissa", "8ee35d85dbde0504af299594320398d70f17fc35"),
-                    ("/kg-link-inexistente-audit/",None)]
-          for path,sha in tests:
-              verify(preview,path,sha)
-          verify(live,"/casamentowesleyemaysa/","9e6115d8b65fdc486acbc96ff79795d964b891c3")
-          verify(live,"/casamentowesleyemaysa/preview-wm.jpg","914f3b6e5bc2c964d5cbbaa6052ace7dc4625f7a")
-          if pages is None:
-              raise SystemExit("Auditoria de Pages falhou")
+          path = "/casamentowesleyemaysa/"
+          def fetch(host, path):
+              req=urllib.request.Request(host+path,headers={"Accept-Encoding":"identity","User-Agent":"KG-Convites-Link-Check/1.0"})
+              try:
+                  with urllib.request.urlopen(req,timeout=25) as r:
+                      return r.status, r.geturl(), r.read(26*1024*1024)
+              except urllib.error.HTTPError as e:
+                  return e.code,"",b""
+              except Exception as e:
+                  return 0,type(e).__name__,b""
+          def digest(b):
+              return hashlib.sha1(("blob "+str(len(b))+"\0").encode()+b).hexdigest()
+          def log(label,data):
+              print(label,json.dumps(data,ensure_ascii=True,sort_keys=True))
+          with ThreadPoolExecutor(max_workers=4) as pool:
+              a=pool.submit(fetch,preview,path)
+              b=pool.submit(fetch,live,path)
+              s1,u1,p=a.result()
+              s2,u2,q=b.result()
+              pat=rb'<script\b[^>]*\bsrc=["\'][^"\']*cloudflareinsights\.com/beacon\.min\.js[^"\']*["\'][^>]*>\s*</script>'
+              pp,n1=re.subn(pat,b'',p,flags=re.I)
+              qq,n2=re.subn(pat,b'',q,flags=re.I)
+              prefix=0
+              while prefix<min(len(p),len(q)) and p[prefix]==q[prefix]:prefix+=1
+              suffix=0
+              while suffix<min(len(p),len(q))-prefix and p[-suffix-1]==q[-suffix-1]:suffix+=1
+              change=q[prefix:len(q)-suffix if suffix else len(q)]
+              log("WEDDING_COMPARE",{"preview_http":s1,"live_http":s2,"preview_sha":digest(p),"live_sha":digest(q),"preview_insights_scripts":n1,"live_insights_scripts":n2,"equal_ignoring_cloudflare_insights":pp==qq,"common_prefix":prefix,"common_suffix":suffix,"live_extra_bytes":len(q)-len(p),"change_contains_cloudflare_insights":b"cloudflareinsights.com" in change,"change_contains_cf_email_protection":b"cdn-cgi" in change})
+              tasks=[]
+              files={"Harvest%20Moon.mp3":"c44aa85aa388a8cdb76b670d27f076a2df6f31e8","animacao-envelope.mp4":"059754ffa7b51597b50b98f9c3dc1facdc52a5d2","capa-wm.jpg":"650caa21cf50e8231d410d8c58893f14cc90e2ca","cerimonia.mp4":"1f7ef6c9c1294ba3c3c83da74616254cb937a372","preview-wm.jpg":"914f3b6e5bc2c964d5cbbaa6052ace7dc4625f7a"}
+              for host in [preview,live]:
+                  for f,h in files.items():
+                      tasks.append((host,path+f,h))
+              for h,pth in [
+                  ("https://melissa-1-ano.elaine-kary123.workers.dev","/"),
+                  ("https://convites-digitais.pages.dev","/melissa1ano/"),
+                  ("https://convites-digitais.pages.dev","/melissa1ano/index-melissa-clique-para-abrir.html"),
+                  ("https://convites-kg.elaine-kary123.workers.dev","/"),
+                  ("https://convites-kg.elaine-kary123.workers.dev",path),
+                  ("https://save-the-date.elaine-kary123.workers.dev","/"),
+                  ("https://save-the-date.elaine-kary123.workers.dev","/save-the-datei/")
+              ]:
+                  tasks.append((h,pth,None))
+              known={"9e6115d8b65fdc486acbc96ff79795d964b891c3":"casamento","691cf03386ad2743be6396b6eba683f2bd7747cb":"casamento-antigo","8ee35d85dbde0504af299594320398d70f17fc35":"melissa","2a977304719cf32459decddd9bf43535f80bf191":"save-the-date"}
+              def test(x):
+                  host, path, sha=x
+                  status, url, content=fetch(host,path)
+                  d=digest(content)
+                  cleaned,_=re.subn(pat,b'',content,flags=re.I)
+                  log("VERIFY",{"host":host,"path":path,"http":status,"final_path":urllib.parse.urlsplit(url).path,"match":None if sha is None else sha==d,"known":known.get(d) or known.get(digest(cleaned)),"bytes":len(content)})
+              list(pool.map(test,tasks))
           PY
