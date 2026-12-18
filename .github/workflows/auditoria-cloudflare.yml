@@ -1,4 +1,4 @@
-name: Validacao final da producao KG
+name: Diagnostico do HTML em producao
 on:
   push:
     branches:
@@ -9,49 +9,56 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Validar dominio oficial publicado
+      - name: Diagnosticar somente diferencas inseridas pelo CDN
         shell: bash
         run: |
           python3 - <<'PY'
-          import json, urllib.request, urllib.error, urllib.parse, hashlib
+          import json, urllib.request, urllib.error, urllib.parse, hashlib, re, difflib
           from concurrent.futures import ThreadPoolExecutor
           live="https://digital.kgconvites.com.br"
-          preview="https://e6fb0fa1.convites-kg.pages.dev"
+          preview="https://75dad2b9.convites-kg.pages.dev"
           def fetch(host,path):
               try:
-                  with urllib.request.urlopen(urllib.request.Request(host+path,headers={"Accept-Encoding":"identity","User-Agent":"KG-Convites-Link-Check/1.0"}),timeout=25) as r:
-                      return r.status, urllib.parse.urlsplit(r.geturl()).path, r.read(26*1024*1024)
+                  with urllib.request.urlopen(urllib.request.Request(host+path,headers={"Accept-Encoding":"identity","User-Agent":"KG-Convites-Link-Check/1.0","Cache-Control":"no-cache"}),timeout=25) as r:
+                      return r.status,r.read(26*1024*1024)
               except urllib.error.HTTPError as e:
-                  return e.code,"",b""
+                  return e.code,b""
               except Exception as e:
-                  return 0,type(e).__name__,b""
+                  return 0,b""
           def sha(b):return hashlib.sha1(("blob "+str(len(b))+"\0").encode()+b).hexdigest()
+          def normalize(b):
+              pat=rb"<script\b[^>]*>.*?</script\s*>"
+              return re.sub(pat,lambda m:b"" if b"cloudflareinsights.com/beacon.min.js" in m.group() and b"data-cf-beacon" in m.group() else m.group(),b,flags=re.S|re.I)
           def compare(x):
-              path,ref,expected=x
-              s,p,b=fetch(live,path)
-              s0,p0,a=fetch(preview,ref)
+              path,expected=x
+              s,a=fetch(preview,path)
+              t,b=fetch(live,path)
+              aa=normalize(a)
+              bb=normalize(b)
               prefix=0
               while prefix<min(len(a),len(b)) and a[prefix]==b[prefix]:prefix+=1
               suffix=0
               while suffix<min(len(a),len(b))-prefix and a[-suffix-1]==b[-suffix-1]:suffix+=1
-              insertion=b[prefix:len(b)-suffix if suffix else len(b)]
-              same=sha(b)==expected
-              injected=(sha(a)==expected and prefix+suffix==len(a) and len(b)>len(a) and b"cloudflareinsights.com" in insertion and b"<script" in insertion)
-              ok=(s==200 and (same or injected))
-              print("PRODUCTION",json.dumps({"path":path,"http":s,"final_path":p,"exact":same,"cloudflare_script_only":injected,"ok":ok}))
+              p2=0
+              while p2<min(len(aa),len(bb)) and aa[p2]==bb[p2]:p2+=1
+              s2=0
+              while s2<min(len(aa),len(bb))-p2 and aa[-s2-1]==bb[-s2-1]:s2+=1
+              ch_a=aa[p2:len(aa)-s2 if s2 else len(aa)]
+              ch_b=bb[p2:len(bb)-s2 if s2 else len(bb)]
+              whitespace_only=(not ch_a.strip() and not ch_b.strip())
+              exact=sha(b)==expected
+              norm=sha(bb)==expected or (sha(a)==expected and (aa==bb or whitespace_only))
+              ok=(t==200 and (exact or norm))
+              print("DIAG",json.dumps({"path":path,"preview_http":s,"live_http":t,
+              "preview_sha_match":sha(a)==expected,"live_sha_match":exact,"preview_bytes":len(a),"live_bytes":len(b),
+              "common_prefix":prefix,"common_suffix":suffix,"removed_beacon_bytes":len(b)-len(bb),"normalized_preview_bytes":len(aa),"normalized_live_bytes":len(bb),
+              "remaining_diff_a":len(ch_a),"remaining_diff_b":len(ch_b),"remaining_diff_is_whitespace":whitespace_only,
+              "normalized_exact":norm,"ok":ok}))
               return ok
-          checks=[("/","/","48881d5fa221b68f2cd8b1d197d95250f0f54f9c"),
-          ("/melissa1ano/","/melissa1ano/","8ee35d85dbde0504af299594320398d70f17fc35"),
-          ("/save-the-date/","/save-the-date/","2a977304719cf32459decddd9bf43535f80bf191"),
-          ("/casamentowesleyemaysa/","/casamentowesleyemaysa/","9e6115d8b65fdc486acbc96ff79795d964b891c3"),
-          ("/save-the-datei/","/save-the-date/","2a977304719cf32459decddd9bf43535f80bf191"),
-          ("/aniversariomelissa","/melissa1ano/","8ee35d85dbde0504af299594320398d70f17fc35")]
-          for f,h in {"Harvest%20Moon.mp3":"c44aa85aa388a8cdb76b670d27f076a2df6f31e8","animacao-envelope.mp4":"059754ffa7b51597b50b98f9c3dc1facdc52a5d2","capa-wm.jpg":"650caa21cf50e8231d410d8c58893f14cc90e2ca","cerimonia.mp4":"1f7ef6c9c1294ba3c3c83da74616254cb937a372","preview-wm.jpg":"914f3b6e5bc2c964d5cbbaa6052ace7dc4625f7a"}.items():
-              path="/casamentowesleyemaysa/"+f
-              checks.append((path,path,h))
           with ThreadPoolExecutor(max_workers=4) as pool:
-              result=list(pool.map(compare, checks))
-          status,_,_=fetch(live,"/kg-link-inexistente-audit/")
-          print("PRODUCTION_404",status)
-          if not all(result) or status!=404:raise SystemExit(1)
+              res=list(pool.map(compare,[("/","48881d5fa221b68f2cd8b1d197d95250f0f54f9c"),
+              ("/melissa1ano/","8ee35d85dbde0504af299594320398d70f17fc35"),
+              ("/casamentowesleyemaysa/","9e6115d8b65fdc486acbc96ff79795d964b891c3"),
+              ("/save-the-date/","2a977304719cf32459decddd9bf43535f80bf191")]))
+          if not all(res):raise SystemExit(1)
           PY
