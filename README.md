@@ -7,12 +7,20 @@ Domínio: `https://digital.kgconvites.com.br/`.
 ## Como criar um convite
 
 1. Prepare uma pasta única, por exemplo `alice-5-anos` (minúsculas, sem espaços ou acentos).
-2. Coloque dentro dela o arquivo `index.html` e todas as mídias usadas. Use caminhos relativos e nomes idênticos aos arquivos.
-3. Para a prévia do WhatsApp, prefira um único arquivo `preview.jpg`, `preview.png`, `preview.webp` ou `preview.jpeg`, na pasta do convite ou em `imagens/`. O HTML deve ter as metatags de título, descrição e URL. Se usar prévia personalizada, mantenha o endereço correto em `og:image`.
+2. Coloque dentro dela `index.html`, `config.json` e todas as mídias usadas. Use caminhos relativos e nomes idênticos aos arquivos. Comece copiando o modelo interno `scripts/modelo-convite/`; adapte o HTML à arte do projeto e edite os dados do evento no JSON.
+3. Para a prévia do WhatsApp, prefira um único arquivo `preview.jpg`, `preview.png`, `preview.webp` ou `preview.jpeg`, na pasta do convite ou em `imagens/`. Informe `media.preview` e `sharing.title` / `sharing.description` no JSON; a automação gera as metatags estáticas para novos convites. Se houver música, informe `media.music` e faça a reprodução começar apenas após a interação do convidado.
 4. Envie a pasta ao GitHub em uma branch separada. Não substitua a página `index.html` da raiz.
 5. Abra o pull request e espere a validação automática. Corrija arquivos faltantes, nomes ou referências quebradas; a prévia do Pages permite testar antes de integrar.
 6. Abra a prévia no celular: envelope, vídeo, música, localização, RSVP, presentes, compartilhamento e todas as telas. Os testes automáticos não substituem essa conferência.
 7. Integre em `main` somente após aprovar. **A integração por si só não publica em produção.**
+
+## Separação do HTML e JSON
+
+- `index.html`: arte, estilos, animações, pop-ups e lógica de interação.
+- `config.json`: nome, data com fuso, local, links, música e imagem de compartilhamento (`schemaVersion: 1`). O modelo interno apresenta os campos disponíveis.
+- Use `fetch('./config.json')` e preencha o conteúdo com `textContent` e atributos. Não coloque segredos ou dados privados no JSON: ele faz parte do convite público.
+- As metatags de compartilhamento são estáticas no HTML publicado; a automação usa o JSON nos convites novos. Mídias continuam em arquivos locais relativos à pasta.
+- O convite Melissa já usa JSON para seus dados operacionais e toca a música existente ao abrir. Textos e artes específicos de convites antigos permanecem preservados; o casamento entregue não é migrado.
 
 ## Publicação manual
 

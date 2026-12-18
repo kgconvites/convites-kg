@@ -2,6 +2,8 @@
 """Valida convites e prepara somente os arquivos públicos para publicação."""
 import argparse
 import html
+import json
+from datetime import datetime
 import re
 import shutil
 import subprocess
@@ -79,6 +81,68 @@ def invitations(root):
         raise ValueError("Uma pasta de convite já publicado desapareceu.")
     return result
 
+def read_config(folder):
+    """O JSON contém os dados editáveis; convites legados não são migrados à força."""
+    path=folder/"config.json"
+    if not path.is_file():
+        if folder.name in LEGACY:
+            return None
+        raise ValueError("Falta config.json em "+folder.name)
+    try:
+        cfg=json.loads(path.read_text(encoding="utf-8"))
+        if cfg.get("schemaVersion")!=1:
+            raise ValueError("schemaVersion deve ser 1")
+        event,links,media,sharing=(cfg[k] for k in ("event","links","media","sharing"))
+        if not all(isinstance(v,dict) for v in (event,links,media,sharing)):
+            raise ValueError("event, links, media e sharing devem ser objetos")
+        for obj,key in ((event,"name"),(event,"title"),(event,"date"),(sharing,"title"),(sharing,"description"),(media,"preview")):
+            if not isinstance(obj.get(key),str) or not obj[key].strip():
+                raise ValueError("campo obrigatório: "+key)
+        if datetime.fromisoformat(event["date"]).tzinfo is None:
+            raise ValueError("data deve informar fuso horário")
+        for key in ("preview","music"):
+            name=media.get(key,"")
+            if name:
+                if not isinstance(name,str) or urlsplit(name).scheme or urlsplit(name).netloc or name.startswith("/"):
+                    raise ValueError("mídia deve ser um caminho relativo: "+key)
+                target=local_target(folder.parent,folder/"index.html",name)
+                if target is None or not target.is_relative_to(folder.resolve()) or not target.is_file():
+                    raise ValueError("mídia ausente ou fora da pasta: "+key)
+        return cfg
+    except (ValueError,TypeError,KeyError,AttributeError) as err:
+        raise ValueError("Configuração inválida em "+folder.name+": "+str(err)) from err
+
+def set_meta(text,key,value):
+    patt=re.compile(r"<meta\b[^>]*>",re.I)
+    changed=False
+    def replace(m):
+        nonlocal changed
+        tag=m.group()
+        pp=Page();pp.feed(tag)
+        if key not in pp.meta:
+            return tag
+        changed=True
+        return re.sub(r"\bcontent\s*=\s*([\"']).*?\1",lambda _: 'content="'+html.escape(value,quote=True)+'"',tag,flags=re.I|re.S,count=1)
+    text=patt.sub(replace,text)
+    if not changed:
+        # Compartilhadores não executam JavaScript: as tags são geradas no HTML publicado.
+        text,n=re.subn(r"</head\s*>",lambda _: '<meta property="'+key+'" content="'+html.escape(value,quote=True)+'">\n</head>',text,flags=re.I,count=1)
+        if not n:raise ValueError("HTML sem fechamento de head")
+    return text
+
+def sync_config_sharing(folder):
+    if folder.name in LEGACY:
+        return
+    cfg=read_config(folder)
+    index=folder/"index.html"
+    text=index.read_text(encoding="utf-8-sig")
+    canonical="https://"+DOMAIN+"/"+folder.name+"/"
+    from urllib.parse import quote
+    preview=canonical+quote(cfg["media"]["preview"],safe="/")
+    for key,value in {"og:title":cfg["sharing"]["title"],"og:description":cfg["sharing"]["description"],"og:url":canonical,"og:image":preview,"og:image:secure_url":preview}.items():
+        text=set_meta(text,key,value)
+    index.write_text(text,encoding="utf-8")
+
 def verify_files(root, folders):
     for name in ("index.html","404.html","_redirects"):
         if not (root/name).is_file():
@@ -92,6 +156,7 @@ def verify_files(root, folders):
             if path.is_file() and path.name.lower().endswith(".html.html"):
                 raise ValueError("Extensão duplicada: "+str(path.relative_to(root)))
     for folder in folders:
+        read_config(folder)
         for path in folder.rglob("*.html"):
             parser=Page()
             text=path.read_text(encoding="utf-8-sig")
@@ -193,6 +258,7 @@ def prepare(root,out):
     for p in folders+([root/"assets"] if (root/"assets").is_dir() else []):
         shutil.copytree(p,out/p.name)
     for p in folders:
+        sync_config_sharing(out/p.name)
         optimize(out/p.name)
     for folder in LEGACY:
         for p in (root/folder).rglob("*"):

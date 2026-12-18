@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Convite | KG Convites</title>
+<!-- As metatags de compartilhamento são sincronizadas no build com o config.json. -->
+<meta property="og:type" content="website">
+<meta property="og:locale" content="pt_BR">
+</head>
+<body>
+<main>
+  <button id="abrir" type="button">Abrir convite</button>
+  <section id="convite" hidden>
+    <!-- Substitua esta seção pela arte e interações do projeto. -->
+    <h1 id="nome"></h1><p id="data"></p><p id="local"></p>
+    <a id="mapas" hidden>Localização</a>
+    <a id="rsvp" hidden>Confirmar presença</a>
+    <a id="presentes" hidden>Lista de presentes</a>
+  </section>
+  <p id="status" role="status"></p>
+  <audio id="musica" preload="none" loop></audio>
+</main>
+<script>
+(async function(){
+  const el=id=>document.getElementById(id);
+  const abrir=el('abrir'),audio=el('musica');
+  abrir.disabled=true;
+  try{
+    const res=await fetch('./config.json',{cache:'no-cache'});
+    if(!res.ok)throw Error('Config indisponivel');
+    const cfg=await res.json(),ev=cfg.event;
+    el('nome').textContent=ev.name;
+    el('data').textContent=ev.dateLabel;
+    el('local').textContent=ev.place;
+    for(const [id,url] of Object.entries({mapas:cfg.links.location,rsvp:cfg.links.rsvp,presentes:cfg.links.gifts})){
+      const a=el(id);if(url){a.href=url;a.hidden=false;a.target='_blank';a.rel='noopener noreferrer'}
+    }
+    document.title=cfg.sharing.title;
+    if(cfg.media.music)audio.src=cfg.media.music;
+    abrir.disabled=false;
+    abrir.addEventListener('click',()=>{
+      if(audio.getAttribute('src'))audio.play().catch(()=>{});
+      abrir.hidden=true;el('convite').hidden=false;
+    },{once:true});
+  }catch(err){el('status').textContent='Não foi possível carregar o convite. Atualize a página.';console.error(err)}
+})();
+</script>
+</body>
+</html>
