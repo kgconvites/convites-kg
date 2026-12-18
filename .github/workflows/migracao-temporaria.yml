@@ -1,0 +1,60 @@
+name: Migracao controlada para publicacao manual
+on:
+  push:
+    branches: ["padrao/publicacao-manual"]
+permissions: {}
+jobs:
+  migrar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Validar previa e pausar somente producao automatica
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN || secrets.CLOUDFLARE_CLEANUP_TOKEN }}
+        run: |
+          python3 - <<'PY'
+          import os,json,hashlib,urllib.request,urllib.error
+          from concurrent.futures import ThreadPoolExecutor
+          token=os.environ.get("CF_TOKEN")
+          if not token:raise SystemExit("Token ausente")
+          preview="https://072f5705.convites-kg.pages.dev"
+          expected={"/":"48881d5fa221b68f2cd8b1d197d95250f0f54f9c","/casamentowesleyemaysa/":"9e6115d8b65fdc486acbc96ff79795d964b891c3","/melissa1ano/":"8ee35d85dbde0504af299594320398d70f17fc35","/save-the-date/":"2a977304719cf32459decddd9bf43535f80bf191","/casamentowesleyemaysa/Harvest%20Moon.mp3":"c44aa85aa388a8cdb76b670d27f076a2df6f31e8","/casamentowesleyemaysa/animacao-envelope.mp4":"059754ffa7b51597b50b98f9c3dc1facdc52a5d2","/casamentowesleyemaysa/capa-wm.jpg":"650caa21cf50e8231d410d8c58893f14cc90e2ca","/casamentowesleyemaysa/cerimonia.mp4":"1f7ef6c9c1294ba3c3c83da74616254cb937a372","/casamentowesleyemaysa/preview-wm.jpg":"914f3b6e5bc2c964d5cbbaa6052ace7dc4625f7a"}
+          def verify(kv):
+              path,hash=kv
+              with urllib.request.urlopen(urllib.request.Request(preview+path,headers={"Accept-Encoding":"identity"}),timeout=30) as r:
+                  body=r.read(26*1024*1024)
+                  ok=r.status==200 and hashlib.sha1(("blob "+str(len(body))+"\0").encode()+body).hexdigest()==hash
+                  print("PREVIEW",path,ok,flush=True)
+                  return ok
+          with ThreadPoolExecutor(max_workers=4) as ex:
+              if not all(ex.map(verify,expected.items())):raise SystemExit("Prévia manual divergente; nenhuma alteração de produção")
+          base="https://api.cloudflare.com/client/v4/accounts/54f59a1752d744ea2ed8a4308e8ab58d/pages/projects/convites-kg"
+          def req(suffix="",method="GET",data=None):
+              try:
+                  r=urllib.request.Request(base+suffix,headers={"Authorization":"Bearer "+token,"Content-Type":"application/json"},method=method,data=json.dumps(data).encode() if data is not None else None)
+                  with urllib.request.urlopen(r,timeout=20) as response:
+                      j=json.load(response)
+                      if not j.get("success"):raise SystemExit("API recusou")
+                      return j.get("result")
+              except urllib.error.HTTPError as e:
+                  print("API_HTTP",method,e.code)
+                  raise SystemExit(1)
+          p=req(); domains=req("/domains")
+          source=p.get("source") or {}; c=source.get("config") or {}
+          if p.get("name")!="convites-kg" or c.get("owner")!="kgconvites" or c.get("repo_name")!="convites-kg" or p.get("production_branch")!="main":
+              raise SystemExit("Projeto não corresponde ao autorizado")
+          if not any(d.get("name")=="digital.kgconvites.com.br" and d.get("status")=="active" for d in domains):
+              raise SystemExit("Domínio não confirmado")
+          previous_commit=((p.get("canonical_deployment") or {}).get("deployment_trigger") or {}).get("metadata",{}).get("commit_hash")
+          preserved={"id":p.get("id"),"branch":p.get("production_branch"),"preview":c.get("preview_deployment_setting"),"commit":previous_commit}
+          print("BEFORE",json.dumps({"auto_production":c.get("production_deployments_enabled"),"preview":c.get("preview_deployment_setting")}))
+          cfg={k:v for k,v in c.items() if k in {"owner","owner_id","repo_name","repo_id","production_branch","deployments_enabled","production_deployments_enabled","preview_deployment_setting","preview_branch_includes","preview_branch_excludes","path_includes","path_excludes","pr_comments_enabled"} and v is not None}
+          cfg["production_deployments_enabled"]=False
+          if c.get("production_deployments_enabled") is not False:
+              req(method="PATCH",data={"source":{"type":source["type"],"config":cfg}})
+          a=req(); d=req("/domains"); ac=(a.get("source") or {}).get("config") or {}
+          after_commit=((a.get("canonical_deployment") or {}).get("deployment_trigger") or {}).get("metadata",{}).get("commit_hash")
+          ok=(a.get("id")==preserved["id"] and a.get("production_branch")==preserved["branch"] and ac.get("owner")=="kgconvites" and ac.get("repo_name")=="convites-kg" and ac.get("production_deployments_enabled") is False and ac.get("preview_deployment_setting")==preserved["preview"] and after_commit==preserved["commit"] and any(x.get("name")=="digital.kgconvites.com.br" and x.get("status")=="active" for x in d))
+          print("MIGRATION",json.dumps({"ok":ok,"auto_production":ac.get("production_deployments_enabled"),"preview":ac.get("preview_deployment_setting"),"same_deployed_commit":after_commit==preserved["commit"],"domain_active":any(x.get("name")=="digital.kgconvites.com.br" and x.get("status")=="active" for x in d)}))
+          if not ok:raise SystemExit(1)
+          PY
