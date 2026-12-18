@@ -1,4 +1,4 @@
-name: Diagnostico do HTML em producao
+name: Inspecao das automacoes duplicadas
 on:
   push:
     branches:
@@ -9,56 +9,43 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Diagnosticar somente diferencas inseridas pelo CDN
-        shell: bash
+      - name: Conferir configuracoes sem mudar projetos
+        env:
+          TOKEN: ${{ secrets.CLOUDFLARE_CLEANUP_TOKEN }}
+          READ_TOKEN: ${{ secrets.CLOUDFLARE_AUDIT_TOKEN }}
         run: |
           python3 - <<'PY'
-          import json, urllib.request, urllib.error, urllib.parse, hashlib, re, difflib
-          from concurrent.futures import ThreadPoolExecutor
-          live="https://digital.kgconvites.com.br"
-          preview="https://75dad2b9.convites-kg.pages.dev"
-          def fetch(host,path):
+          import json,os,urllib.request,urllib.error
+          token=os.environ.get("TOKEN")
+          read=os.environ.get("READ_TOKEN")
+          if not token:raise SystemExit("CLOUDFLARE_CLEANUP_TOKEN ausente")
+          base="https://api.cloudflare.com/client/v4/accounts/54f59a1752d744ea2ed8a4308e8ab58d"
+          def get(path,t=token):
               try:
-                  with urllib.request.urlopen(urllib.request.Request(host+path,headers={"Accept-Encoding":"identity","User-Agent":"KG-Convites-Link-Check/1.0","Cache-Control":"no-cache"}),timeout=25) as r:
-                      return r.status,r.read(26*1024*1024)
+                  req=urllib.request.Request(base+path,headers={"Authorization":"Bearer "+t,"Accept":"application/json"},method="GET")
+                  with urllib.request.urlopen(req,timeout=20) as r:
+                      j=json.load(r)
+                      return j.get("result") if j.get("success") else None
               except urllib.error.HTTPError as e:
-                  return e.code,b""
-              except Exception as e:
-                  return 0,b""
-          def sha(b):return hashlib.sha1(("blob "+str(len(b))+"\0").encode()+b).hexdigest()
-          def normalize(b):
-              pat=rb"<script\b[^>]*>.*?</script\s*>"
-              return re.sub(pat,lambda m:b"" if b"cloudflareinsights.com/beacon.min.js" in m.group() and b"data-cf-beacon" in m.group() else m.group(),b,flags=re.S|re.I)
-          def compare(x):
-              path,expected=x
-              s,a=fetch(preview,path)
-              t,b=fetch(live,path)
-              aa=normalize(a)
-              bb=normalize(b)
-              prefix=0
-              while prefix<min(len(a),len(b)) and a[prefix]==b[prefix]:prefix+=1
-              suffix=0
-              while suffix<min(len(a),len(b))-prefix and a[-suffix-1]==b[-suffix-1]:suffix+=1
-              p2=0
-              while p2<min(len(aa),len(bb)) and aa[p2]==bb[p2]:p2+=1
-              s2=0
-              while s2<min(len(aa),len(bb))-p2 and aa[-s2-1]==bb[-s2-1]:s2+=1
-              ch_a=aa[p2:len(aa)-s2 if s2 else len(aa)]
-              ch_b=bb[p2:len(bb)-s2 if s2 else len(bb)]
-              whitespace_only=(not ch_a.strip() and not ch_b.strip())
-              exact=sha(b)==expected
-              norm=sha(bb)==expected or (sha(a)==expected and (aa==bb or whitespace_only))
-              ok=(t==200 and (exact or norm))
-              print("DIAG",json.dumps({"path":path,"preview_http":s,"live_http":t,
-              "preview_sha_match":sha(a)==expected,"live_sha_match":exact,"preview_bytes":len(a),"live_bytes":len(b),
-              "common_prefix":prefix,"common_suffix":suffix,"removed_beacon_bytes":len(b)-len(bb),"normalized_preview_bytes":len(aa),"normalized_live_bytes":len(bb),
-              "remaining_diff_a":len(ch_a),"remaining_diff_b":len(ch_b),"remaining_diff_is_whitespace":whitespace_only,
-              "normalized_exact":norm,"ok":ok}))
-              return ok
-          with ThreadPoolExecutor(max_workers=4) as pool:
-              res=list(pool.map(compare,[("/","48881d5fa221b68f2cd8b1d197d95250f0f54f9c"),
-              ("/melissa1ano/","8ee35d85dbde0504af299594320398d70f17fc35"),
-              ("/casamentowesleyemaysa/","9e6115d8b65fdc486acbc96ff79795d964b891c3"),
-              ("/save-the-date/","2a977304719cf32459decddd9bf43535f80bf191")]))
-          if not all(res):raise SystemExit(1)
+                  print("CF_ERROR",path,e.code)
+                  return None
+          def emit(name,obj):print(name,json.dumps(obj,ensure_ascii=True,sort_keys=True))
+          for project in ["convites-kg","convites-digitais"]:
+              p=get("/pages/projects/"+project)
+              if not p: continue
+              s=(p.get("source") or {}).get("config") or {}
+              d=get("/pages/projects/"+project+"/domains")
+              emit("PAGE_SETTINGS",{"name":p.get("name"),"source_type":(p.get("source") or {}).get("type"),"owner":s.get("owner"),"repo_name":s.get("repo_name"),"production_branch":s.get("production_branch"),"deployments_enabled":s.get("deployments_enabled"),"production_deployments_enabled":s.get("production_deployments_enabled"),"preview_deployment_setting":s.get("preview_deployment_setting"),"domains":[{"name":o.get("name"),"status":o.get("status")} for o in d] if isinstance(d,list) else None})
+          allowed={"convites-kg":"c8a884c2a5cb4e4e930dbdac538d079f","save-the-date":"c328d85a685e4236a9153d4d468aa1fa","melissa-1-ano":"7c9c3283a3a74c549b063c5b309c6526"}
+          workers=get("/workers/scripts",read) if read else None
+          if isinstance(workers,list):
+              emit("WORKER_ID_VERIFIED",{w.get("id"):w.get("tag")==allowed.get(w.get("id")) for w in workers if w.get("id") in allowed})
+          for name,tag in allowed.items():
+              cfg=get("/builds/workers/"+tag)
+              triggers=get("/builds/workers/"+tag+"/triggers")
+              if isinstance(cfg,dict):
+                  g=cfg.get("git_repository") or {}
+                  emit("WORKER_BUILD_CONFIG",{"name":name,"keys":sorted(cfg.keys()),"git_repository_keys":sorted(g.keys()),"owner":g.get("owner"),"repo":g.get("repo"),"repo_name":g.get("repo_name"),"branch":g.get("branch"),"build_enabled":cfg.get("build_enabled"),"builds_enabled":cfg.get("builds_enabled"),"connected":bool(g)})
+              if isinstance(triggers,list):
+                  emit("WORKER_TRIGGERS",{"name":name,"count":len(triggers),"items":[{"uuid":k.get("trigger_uuid") or k.get("id"),"branch_includes":k.get("branch_includes"),"branch_excludes":k.get("branch_excludes"),"path_includes":k.get("path_includes"),"path_excludes":k.get("path_excludes"),"root_directory":k.get("root_directory"),"has_repo_connection":bool(k.get("repo_connection_uuid"))} for k in triggers]})
           PY
