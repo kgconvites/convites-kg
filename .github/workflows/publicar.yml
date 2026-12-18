@@ -10,7 +10,8 @@ concurrency:
   cancel-in-progress: false
 jobs:
   publicar:
-    if: ${{ github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || github.event.head_commit.message == 'release: publicar KG Convites') }}
+    if: >-
+      ${{ github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || github.event.head_commit.message == 'release: publicar KG Convites') }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:

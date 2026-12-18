@@ -127,9 +127,8 @@ def optimize(folder):
     if ref:
         ref_name=Path(unquote(urlsplit(ref).path)).name
         matches=[p for p in matches if p.name==ref_name]
-        if len(matches)>1:
-            prefer="imagens/" in ref
-            matches=[p for p in matches if (p.parent.name=="imagens")==prefer]
+        target=local_target(folder.parent,index,ref)
+        matches=[p for p in matches if p.resolve()==target]
     if len(matches)!=1:
         print("AVISO: prévia padrão única não encontrada em",folder.name)
         return
