@@ -1,0 +1,101 @@
+name: Auditoria temporaria KG
+on:
+  push:
+    branches:
+      - audit/cloudflare-2026-12-18
+permissions: {}
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Conferir Cloudflare e links sem modificar
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_AUDIT_TOKEN }}
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import os, json, urllib.request, urllib.error, hashlib, urllib.parse
+          token = os.environ.get("CF_TOKEN")
+          account = "54f59a1752d744ea2ed8a4308e8ab58d"
+          if not token:
+              raise SystemExit("CLOUDFLARE_AUDIT_TOKEN ausente")
+          api = "https://api.cloudflare.com/client/v4/accounts/" + account
+          def get(path):
+              try:
+                  req = urllib.request.Request(api + path, headers={"Authorization": "Bearer " + token, "Accept": "application/json"}, method="GET")
+                  with urllib.request.urlopen(req, timeout=20) as res:
+                      data = json.load(res)
+                  if not data.get("success"):
+                      print("CF_API", path, "erro", [x.get("code") for x in data.get("errors", [])])
+                      return None
+                  return data.get("result")
+              except urllib.error.HTTPError as e:
+                  print("CF_API", path, "HTTP", e.code)
+                  return None
+              except Exception as e:
+                  print("CF_API", path, type(e).__name__)
+                  return None
+          def emit(name, obj):
+              print(name, json.dumps(obj, ensure_ascii=True, sort_keys=True))
+          known_projects = {"convites-kg", "convites-digitais"}
+          known_workers = {"convites-kg", "convites-digitais", "save-the-date", "melissa-1-ano", "kg-checkin"}
+          pages = get("/pages/projects")
+          if isinstance(pages, list):
+              emit("PAGES_COUNT", len(pages))
+              for p in pages:
+                  name = p.get("name")
+                  if name not in known_projects:
+                      continue
+                  cfg = p.get("build_config") or {}
+                  src = (p.get("source") or {}).get("config") or {}
+                  dep = p.get("canonical_deployment") or {}
+                  meta = (dep.get("deployment_trigger") or {}).get("metadata") or {}
+                  emit("PAGES", {"name":name,"subdomain":p.get("subdomain"),"production_branch":p.get("production_branch"),"git_owner":src.get("owner"),"git_repo":src.get("repo_name"),"production_branch_enabled":src.get("production_deployments_enabled"),"build_command":cfg.get("build_command"),"destination_dir":cfg.get("destination_dir"),"root_dir":cfg.get("root_dir"),"production_commit":meta.get("commit_hash")})
+                  domains = get("/pages/projects/"+name+"/domains")
+                  if isinstance(domains, list):
+                      emit("PAGES_DOMAINS", {"name":name,"domains":[{"name":x.get("name"),"status":x.get("status")} for x in domains]})
+          workers = get("/workers/scripts")
+          if isinstance(workers, list):
+              emit("WORKERS_COUNT", len(workers))
+              for w in workers:
+                  name = w.get("id") or w.get("name")
+                  if name not in known_workers:
+                      continue
+                  tag = w.get("tag")
+                  emit("WORKER", {"name":name,"modified_on":w.get("modified_on"),"has_tag":bool(tag)})
+                  if tag:
+                      triggers = get("/builds/workers/"+urllib.parse.quote(str(tag),safe="")+"/triggers")
+                      if isinstance(triggers, list):
+                          emit("WORKER_BUILDS",{"name":name,"triggers":[{"branch_includes":x.get("branch_includes"),"branch_excludes":x.get("branch_excludes"),"build_command":x.get("build_command"),"deploy_command":x.get("deploy_command"),"root_directory":x.get("root_directory")} for x in triggers]})
+          wd = get("/workers/domains")
+          if isinstance(wd, list):
+              emit("WORKER_CUSTOM_DOMAINS", [{"hostname":x.get("hostname"),"service":x.get("service")} for x in wd if x.get("service") in known_workers])
+          def verify(host, path, expected=None):
+              url = host + path
+              try:
+                  with urllib.request.urlopen(urllib.request.Request(url, headers={"Accept-Encoding":"identity","User-Agent":"KG-Convites-Link-Check/1.0"}), timeout=25) as res:
+                      body = res.read(26 * 1024 * 1024)
+                      digest = hashlib.sha1(("blob "+str(len(body))+"\0").encode() + body).hexdigest()
+                      emit("LINK", {"host":host,"path":path,"http":res.status,"final_path":urllib.parse.urlsplit(res.geturl()).path,"expected_match":None if expected is None else expected==digest,"bytes":len(body)})
+              except urllib.error.HTTPError as e:
+                  emit("LINK", {"host":host,"path":path,"http":e.code})
+              except Exception as e:
+                  emit("LINK", {"host":host,"path":path,"error":type(e).__name__})
+          preview = "https://e6fb0fa1.convites-kg.pages.dev"
+          live = "https://digital.kgconvites.com.br"
+          tests = [("/", "48881d5fa221b68f2cd8b1d197d95250f0f54f9c"),
+                    ("/casamentowesleyemaysa/","9e6115d8b65fdc486acbc96ff79795d964b891c3"),
+                    ("/casamentowesleyemaysa/preview-wm.jpg","914f3b6e5bc2c964d5cbbaa6052ace7dc4625f7a"),
+                    ("/melissa1ano/","8ee35d85dbde0504af299594320398d70f17fc35"),
+                    ("/save-the-date/","2a977304719cf32459decddd9bf43535f80bf191"),
+                    ("/save-the-datei/", "2a977304719cf32459decddd9bf43535f80bf191"),
+                    ("/aniversariomelissa", "8ee35d85dbde0504af299594320398d70f17fc35"),
+                    ("/kg-link-inexistente-audit/",None)]
+          for path,sha in tests:
+              verify(preview,path,sha)
+          verify(live,"/casamentowesleyemaysa/","9e6115d8b65fdc486acbc96ff79795d964b891c3")
+          verify(live,"/casamentowesleyemaysa/preview-wm.jpg","914f3b6e5bc2c964d5cbbaa6052ace7dc4625f7a")
+          if pages is None:
+              raise SystemExit("Auditoria de Pages falhou")
+          PY
