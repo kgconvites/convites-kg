@@ -48,3 +48,5 @@ O endereço do novo convite será `https://digital.kgconvites.com.br/nome-da-pas
 Cloudflare Pages: projeto `convites-kg`, branch de produção `main`, domínio existente.
 Não crie outro projeto nem altere DNS/domínio. A publicação automática de produção deve estar desativada; mantenha prévias de branches para testes.
 O token de publicação fica em GitHub Actions Secrets como `CLOUDFLARE_API_TOKEN` (somente Pages Write na conta KG). Nunca o coloque no código. Revogue tokens de manutenção quando não forem mais necessários.
+
+Durante a migração, a automação também aceita temporariamente `CLOUDFLARE_CLEANUP_TOKEN` se o Secret padrão não existir. Substitua por um token dedicado Pages Write no Secret padrão e revogue o token amplo assim que possível.
