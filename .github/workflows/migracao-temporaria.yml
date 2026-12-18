@@ -17,11 +17,11 @@ jobs:
           from concurrent.futures import ThreadPoolExecutor
           token=os.environ.get("CF_TOKEN")
           if not token:raise SystemExit("Token ausente")
-          preview="https://072f5705.convites-kg.pages.dev"
+          preview="https://kg-validacao-manual.convites-kg.pages.dev"
           expected={"/":"48881d5fa221b68f2cd8b1d197d95250f0f54f9c","/casamentowesleyemaysa/":"9e6115d8b65fdc486acbc96ff79795d964b891c3","/melissa1ano/":"8ee35d85dbde0504af299594320398d70f17fc35","/save-the-date/":"2a977304719cf32459decddd9bf43535f80bf191","/casamentowesleyemaysa/Harvest%20Moon.mp3":"c44aa85aa388a8cdb76b670d27f076a2df6f31e8","/casamentowesleyemaysa/animacao-envelope.mp4":"059754ffa7b51597b50b98f9c3dc1facdc52a5d2","/casamentowesleyemaysa/capa-wm.jpg":"650caa21cf50e8231d410d8c58893f14cc90e2ca","/casamentowesleyemaysa/cerimonia.mp4":"1f7ef6c9c1294ba3c3c83da74616254cb937a372","/casamentowesleyemaysa/preview-wm.jpg":"914f3b6e5bc2c964d5cbbaa6052ace7dc4625f7a"}
           def verify(kv):
               path,hash=kv
-              with urllib.request.urlopen(urllib.request.Request(preview+path,headers={"Accept-Encoding":"identity"}),timeout=30) as r:
+              with urllib.request.urlopen(urllib.request.Request(preview+path,headers={"Accept-Encoding":"identity","User-Agent":"KG-Convites-Link-Check/1.0","Cache-Control":"no-cache"}),timeout=30) as r:
                   body=r.read(26*1024*1024)
                   ok=r.status==200 and hashlib.sha1(("blob "+str(len(body))+"\0").encode()+body).hexdigest()==hash
                   print("PREVIEW",path,ok,flush=True)
