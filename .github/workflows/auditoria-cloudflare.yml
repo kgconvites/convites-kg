@@ -1,4 +1,4 @@
-name: Validacao de links KG
+name: Validacao final da producao KG
 on:
   push:
     branches:
@@ -7,65 +7,51 @@ permissions: {}
 jobs:
   audit:
     runs-on: ubuntu-latest
-    timeout-minutes: 7
+    timeout-minutes: 5
     steps:
-      - name: Conferir respostas publicas e integridade
+      - name: Validar dominio oficial publicado
         shell: bash
         run: |
           python3 - <<'PY'
-          import json, hashlib, urllib.request, urllib.parse, urllib.error, re
+          import json, urllib.request, urllib.error, urllib.parse, hashlib
           from concurrent.futures import ThreadPoolExecutor
-          preview = "https://e6fb0fa1.convites-kg.pages.dev"
-          live = "https://digital.kgconvites.com.br"
-          path = "/casamentowesleyemaysa/"
-          def fetch(host, path):
-              req=urllib.request.Request(host+path,headers={"Accept-Encoding":"identity","User-Agent":"KG-Convites-Link-Check/1.0"})
+          live="https://digital.kgconvites.com.br"
+          preview="https://e6fb0fa1.convites-kg.pages.dev"
+          def fetch(host,path):
               try:
-                  with urllib.request.urlopen(req,timeout=25) as r:
-                      return r.status, r.geturl(), r.read(26*1024*1024)
+                  with urllib.request.urlopen(urllib.request.Request(host+path,headers={"Accept-Encoding":"identity","User-Agent":"KG-Convites-Link-Check/1.0"}),timeout=25) as r:
+                      return r.status, urllib.parse.urlsplit(r.geturl()).path, r.read(26*1024*1024)
               except urllib.error.HTTPError as e:
                   return e.code,"",b""
               except Exception as e:
                   return 0,type(e).__name__,b""
-          def digest(b):
-              return hashlib.sha1(("blob "+str(len(b))+"\0").encode()+b).hexdigest()
-          def log(label,data):
-              print(label,json.dumps(data,ensure_ascii=True,sort_keys=True))
-          with ThreadPoolExecutor(max_workers=4) as pool:
-              a=pool.submit(fetch,preview,path)
-              b=pool.submit(fetch,live,path)
-              s1,u1,p=a.result()
-              s2,u2,q=b.result()
-              pat=rb'<script\b[^>]*\bsrc=["\'][^"\']*cloudflareinsights\.com/beacon\.min\.js[^"\']*["\'][^>]*>\s*</script>'
-              pp,n1=re.subn(pat,b'',p,flags=re.I)
-              qq,n2=re.subn(pat,b'',q,flags=re.I)
+          def sha(b):return hashlib.sha1(("blob "+str(len(b))+"\0").encode()+b).hexdigest()
+          def compare(x):
+              path,ref,expected=x
+              s,p,b=fetch(live,path)
+              s0,p0,a=fetch(preview,ref)
               prefix=0
-              while prefix<min(len(p),len(q)) and p[prefix]==q[prefix]:prefix+=1
+              while prefix<min(len(a),len(b)) and a[prefix]==b[prefix]:prefix+=1
               suffix=0
-              while suffix<min(len(p),len(q))-prefix and p[-suffix-1]==q[-suffix-1]:suffix+=1
-              change=q[prefix:len(q)-suffix if suffix else len(q)]
-              log("WEDDING_COMPARE",{"preview_http":s1,"live_http":s2,"preview_sha":digest(p),"live_sha":digest(q),"preview_insights_scripts":n1,"live_insights_scripts":n2,"equal_ignoring_cloudflare_insights":pp==qq,"common_prefix":prefix,"common_suffix":suffix,"live_extra_bytes":len(q)-len(p),"change_contains_cloudflare_insights":b"cloudflareinsights.com" in change,"change_contains_cf_email_protection":b"cdn-cgi" in change})
-              tasks=[]
-              files={"Harvest%20Moon.mp3":"c44aa85aa388a8cdb76b670d27f076a2df6f31e8","animacao-envelope.mp4":"059754ffa7b51597b50b98f9c3dc1facdc52a5d2","capa-wm.jpg":"650caa21cf50e8231d410d8c58893f14cc90e2ca","cerimonia.mp4":"1f7ef6c9c1294ba3c3c83da74616254cb937a372","preview-wm.jpg":"914f3b6e5bc2c964d5cbbaa6052ace7dc4625f7a"}
-              for host in [preview,live]:
-                  for f,h in files.items():
-                      tasks.append((host,path+f,h))
-              for h,pth in [
-                  ("https://melissa-1-ano.elaine-kary123.workers.dev","/"),
-                  ("https://convites-digitais.pages.dev","/melissa1ano/"),
-                  ("https://convites-digitais.pages.dev","/melissa1ano/index-melissa-clique-para-abrir.html"),
-                  ("https://convites-kg.elaine-kary123.workers.dev","/"),
-                  ("https://convites-kg.elaine-kary123.workers.dev",path),
-                  ("https://save-the-date.elaine-kary123.workers.dev","/"),
-                  ("https://save-the-date.elaine-kary123.workers.dev","/save-the-datei/")
-              ]:
-                  tasks.append((h,pth,None))
-              known={"9e6115d8b65fdc486acbc96ff79795d964b891c3":"casamento","691cf03386ad2743be6396b6eba683f2bd7747cb":"casamento-antigo","8ee35d85dbde0504af299594320398d70f17fc35":"melissa","2a977304719cf32459decddd9bf43535f80bf191":"save-the-date"}
-              def test(x):
-                  host, path, sha=x
-                  status, url, content=fetch(host,path)
-                  d=digest(content)
-                  cleaned,_=re.subn(pat,b'',content,flags=re.I)
-                  log("VERIFY",{"host":host,"path":path,"http":status,"final_path":urllib.parse.urlsplit(url).path,"match":None if sha is None else sha==d,"known":known.get(d) or known.get(digest(cleaned)),"bytes":len(content)})
-              list(pool.map(test,tasks))
+              while suffix<min(len(a),len(b))-prefix and a[-suffix-1]==b[-suffix-1]:suffix+=1
+              insertion=b[prefix:len(b)-suffix if suffix else len(b)]
+              same=sha(b)==expected
+              injected=(sha(a)==expected and prefix+suffix==len(a) and len(b)>len(a) and b"cloudflareinsights.com" in insertion and b"<script" in insertion)
+              ok=(s==200 and (same or injected))
+              print("PRODUCTION",json.dumps({"path":path,"http":s,"final_path":p,"exact":same,"cloudflare_script_only":injected,"ok":ok}))
+              return ok
+          checks=[("/","/","48881d5fa221b68f2cd8b1d197d95250f0f54f9c"),
+          ("/melissa1ano/","/melissa1ano/","8ee35d85dbde0504af299594320398d70f17fc35"),
+          ("/save-the-date/","/save-the-date/","2a977304719cf32459decddd9bf43535f80bf191"),
+          ("/casamentowesleyemaysa/","/casamentowesleyemaysa/","9e6115d8b65fdc486acbc96ff79795d964b891c3"),
+          ("/save-the-datei/","/save-the-date/","2a977304719cf32459decddd9bf43535f80bf191"),
+          ("/aniversariomelissa","/melissa1ano/","8ee35d85dbde0504af299594320398d70f17fc35")]
+          for f,h in {"Harvest%20Moon.mp3":"c44aa85aa388a8cdb76b670d27f076a2df6f31e8","animacao-envelope.mp4":"059754ffa7b51597b50b98f9c3dc1facdc52a5d2","capa-wm.jpg":"650caa21cf50e8231d410d8c58893f14cc90e2ca","cerimonia.mp4":"1f7ef6c9c1294ba3c3c83da74616254cb937a372","preview-wm.jpg":"914f3b6e5bc2c964d5cbbaa6052ace7dc4625f7a"}.items():
+              path="/casamentowesleyemaysa/"+f
+              checks.append((path,path,h))
+          with ThreadPoolExecutor(max_workers=4) as pool:
+              result=list(pool.map(compare, checks))
+          status,_,_=fetch(live,"/kg-link-inexistente-audit/")
+          print("PRODUCTION_404",status)
+          if not all(result) or status!=404:raise SystemExit(1)
           PY
