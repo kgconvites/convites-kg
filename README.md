@@ -9,15 +9,17 @@ Domínio: `https://digital.kgconvites.com.br/`.
 1. Prepare uma pasta única, por exemplo `alice-5-anos` (minúsculas, sem espaços ou acentos).
 2. Coloque dentro dela `index.html`, `config.json` e todas as mídias usadas. Use caminhos relativos e nomes idênticos aos arquivos. Comece copiando o modelo interno `scripts/modelo-convite/`; adapte o HTML à arte do projeto e edite os dados do evento no JSON.
 3. Para a prévia do WhatsApp, prefira um único arquivo `preview.jpg`, `preview.png`, `preview.webp` ou `preview.jpeg`, na pasta do convite ou em `imagens/`. Informe `media.preview` e `sharing.title` / `sharing.description` no JSON; a automação gera as metatags estáticas para novos convites. Se houver música, informe `media.music` e faça a reprodução começar apenas após a interação do convidado.
-4. Envie a pasta ao GitHub em uma branch separada. Não substitua a página `index.html` da raiz.
-5. Abra o pull request e espere a validação automática. Corrija arquivos faltantes, nomes ou referências quebradas; a prévia do Pages permite testar antes de integrar.
-6. Abra a prévia no celular: envelope, vídeo, música, localização, RSVP, presentes, compartilhamento e todas as telas. Os testes automáticos não substituem essa conferência.
-7. Integre em `main` somente após aprovar. **A integração por si só não publica em produção.**
+4. Teste a prévia do convite antes de publicar. Peça uma prévia funcional ao assistente ou use um servidor local; abrir o arquivo HTML diretamente pode impedir a leitura do JSON.
+5. No GitHub, selecione `main` (a versão principal), clique em **Add file → Upload files**, envie a pasta inteira e confirme **Commit changes** na `main`. Não substitua a página `index.html` da raiz. Não é necessário criar outra branch ou abrir pull request para a rotina de convites.
+6. Em **Actions**, aguarde o resultado verde de **Validar convites KG**. Corrija arquivos faltantes, nomes ou referências quebradas antes de publicar.
+7. Com a arte e os dados aprovados, use a publicação manual descrita abaixo. Confira envelope, vídeo, música, localização, confirmação de presença, presentes e compartilhamento no celular antes de entregar.
+
+**Importante:** salvar arquivos na `main` não publica automaticamente, mas cada publicação manual inclui o estado completo da `main`. Trabalhe em um convite de cada vez ou garanta que todas as mudanças pendentes estejam aprovadas antes de publicar.
 
 ## Separação do HTML e JSON
 
 - `index.html`: arte, estilos, animações, pop-ups e lógica de interação.
-- `config.json`: nome, data com fuso, local, links, música e imagem de compartilhamento (`schemaVersion: 1`). O modelo interno apresenta os campos disponíveis.
+- `config.json`: a identidade do convite. Guarda nome, data, horário, local, links de localização e confirmação, telefone/WhatsApp quando utilizado pelo HTML, música e imagem de compartilhamento (`schemaVersion: 1`). O modelo interno apresenta os campos disponíveis.
 - Use `fetch('./config.json')` e preencha o conteúdo com `textContent` e atributos. Não coloque segredos ou dados privados no JSON: ele faz parte do convite público.
 - As metatags de compartilhamento são estáticas no HTML publicado; a automação usa o JSON nos convites novos. Mídias continuam em arquivos locais relativos à pasta.
 - O convite Melissa já usa JSON para seus dados operacionais e toca a música existente ao abrir. Textos e artes específicos de convites antigos permanecem preservados; o casamento entregue não é migrado.
@@ -54,7 +56,7 @@ O endereço do novo convite será `https://digital.kgconvites.com.br/nome-da-pas
 ## Infraestrutura
 
 Cloudflare Pages: projeto `convites-kg`, branch de produção `main`, domínio existente.
-Não crie outro projeto nem altere DNS/domínio. A publicação automática de produção deve estar desativada; mantenha prévias de branches para testes.
+Não crie outro projeto nem altere DNS/domínio. A publicação automática de produção deve estar desativada. As prévias de branches continuam disponíveis se um trabalho técnico precisar delas, mas não são necessárias no fluxo cotidiano.
 O token de publicação fica em GitHub Actions Secrets como `CLOUDFLARE_API_TOKEN` (somente Pages Write na conta KG). Nunca o coloque no código. Revogue tokens de manutenção quando não forem mais necessários.
 
 Durante a migração, a automação também aceita temporariamente `CLOUDFLARE_CLEANUP_TOKEN` se o Secret padrão não existir. Substitua por um token dedicado Pages Write no Secret padrão e revogue o token amplo assim que possível.
