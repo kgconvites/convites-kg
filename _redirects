@@ -1,0 +1,8 @@
+# Compatibilidade com endereços antigos. Temporários até validar a produção.
+/save-the-datei /save-the-date/ 302
+/save-the-datei/ /save-the-date/ 302
+/save-the-datei/* /save-the-date/:splat 302
+/aniversariomelissa /melissa1ano/ 302
+/aniversariomelissa/ /melissa1ano/ 302
+/melissa1ano/index.html.html /melissa1ano/ 302
+/melissa1ano/index-melissa-clique-para-abrir.html /melissa1ano/ 302
