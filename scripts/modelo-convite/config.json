@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "event": {
+    "name": "Nome do aniversariante",
+    "title": "Título do convite",
+    "date": "2027-01-30T17:30:00-03:00",
+    "durationHours": 4,
+    "dateLabel": "30 de janeiro de 2027, às 17:30",
+    "dayLabel": "30 de janeiro",
+    "yearLabel": "2027",
+    "timeLabel": "17:30",
+    "place": "Nome do local, endereço, cidade",
+    "venue": "Nome do local",
+    "address": "Endereço",
+    "city": "Cidade – UF"
+  },
+  "links": {
+    "rsvp": "",
+    "gifts": "",
+    "location": ""
+  },
+  "media": {
+    "music": "",
+    "preview": "preview.jpg"
+  },
+  "sharing": {
+    "title": "Título da prévia",
+    "description": "Descrição curta do convite"
+  }
+}

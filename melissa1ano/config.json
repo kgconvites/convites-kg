@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "event": {
+    "name": "Melissa Barbosa Morais",
+    "title": "Primeiro aninho da Melissa",
+    "date": "2027-01-30T17:30:00-03:00",
+    "durationHours": 4,
+    "dateLabel": "30 de janeiro de 2027, às 17:30",
+    "dayLabel": "30 de janeiro",
+    "yearLabel": "2027",
+    "timeLabel": "17:30",
+    "place": "Timtim por Timtim, Largo Interventor Ubaldo Bezerra, Natal - RN",
+    "venue": "Timtim por Timtim",
+    "address": "Largo Interventor Ubaldo Bezerra",
+    "city": "Natal – RN"
+  },
+  "links": {
+    "rsvp": "https://formulario-presenca.com.br/evento/6bea585d-10c0-40b5-89b2-5a7381a9e9be",
+    "gifts": "",
+    "location": "https://www.google.com/maps/search/?api=1&query=Timtim+por+Timtim+Largo+Interventor+Ubaldo+Bezerra+Natal+RN"
+  },
+  "media": {
+    "music": "music.mp3",
+    "preview": "preview.jpg"
+  },
+  "sharing": {
+    "title": "Melissa 1 aninho",
+    "description": "Convite de aniversário de 1 ano da Melissa."
+  }
+}

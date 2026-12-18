@@ -32,4 +32,30 @@ class TestBuild(unittest.TestCase):
             self.assertTrue((p/"preview-otimizada.jpg").exists())
             self.assertIn("https://digital.kgconvites.com.br/novo-convite/preview-otimizada.jpg",(p/"index.html").read_text())
             with Image.open(p/"preview-otimizada.jpg") as im:self.assertLessEqual(max(im.size),1200)
+    def test_json_required_and_sharing(self):
+        import json
+        with tempfile.TemporaryDirectory() as tmp:
+            p=Path(tmp)/"novo-convite";p.mkdir()
+            with self.assertRaises(ValueError):m.read_config(p)
+            (p/"index.html").write_text('<html><head></head><body>Teste</body></html>',encoding="utf-8")
+            (p/"preview.jpg").write_bytes(b"preview")
+            cfg={"schemaVersion":1,"event":{"name":"Teste","title":"Festa","date":"2027-01-30T17:30:00-03:00"},"links":{},"media":{"preview":"preview.jpg","music":""},"sharing":{"title":"Aniversário","description":"Convite de teste"}}
+            (p/"config.json").write_text(json.dumps(cfg),encoding="utf-8")
+            self.assertEqual(m.read_config(p),cfg)
+            m.sync_config_sharing(p)
+            page=m.Page();page.feed((p/"index.html").read_text(encoding="utf-8"))
+            self.assertEqual(page.meta["og:title"],"Aniversário")
+            self.assertEqual(page.meta["og:image"],"https://digital.kgconvites.com.br/novo-convite/preview.jpg")
+            cfg["media"]["music"]="missing.mp3"
+            (p/"config.json").write_text(json.dumps(cfg),encoding="utf-8")
+            with self.assertRaises(ValueError):m.read_config(p)
+    def test_melissa_config_and_music(self):
+        p=Path("melissa1ano")
+        cfg=m.read_config(p)
+        html=(p/"index.html").read_text(encoding="utf-8")
+        self.assertEqual(cfg["media"]["music"],"music.mp3")
+        self.assertIn('id="kg-music" src="music.mp3"',html)
+        self.assertIn("fetch('./config.json'",html)
+        self.assertIn("playMusic();window.scrollTo",html)
+        self.assertNotIn("var CFG={",html)
 if __name__=="__main__":unittest.main()
