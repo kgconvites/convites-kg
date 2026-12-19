@@ -24,6 +24,10 @@ Domínio: `https://digital.kgconvites.com.br/`.
 - As metatags de compartilhamento são estáticas no HTML publicado; a automação usa o JSON nos convites novos. Mídias continuam em arquivos locais relativos à pasta.
 - O convite Melissa já usa JSON para seus dados operacionais e toca a música existente ao abrir. Textos e artes específicos de convites antigos permanecem preservados; o casamento entregue não é migrado.
 
+## Dica importante ao atualizar um convite
+
+Substitua o arquivo **index.html** na pasta existente pelo novo arquivo com o mesmo nome exato. Se o navegador baixar como `index (23).html`, renomeie no computador antes de enviar. Não apague o index anterior separadamente. Salve os arquivos na main, espere o teste verde e publique manualmente.
+
 ## Publicação manual
 
 - No GitHub, acesse **Actions → Publicar KG Convites → Run workflow**.

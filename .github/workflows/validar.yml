@@ -21,3 +21,25 @@ jobs:
         run: |
           python -m unittest discover -s tests -v
           python scripts/preparar-publicacao.py --output "${{ runner.temp }}/kg-publicacao"
+
+  limpar-historico:
+    needs: validar
+    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.head_commit.message == 'Corrige nome do index da Melissa e limpa execucoes antigas' }}
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - name: Remover apenas execuções antigas falhas ou ignoradas
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for id in 50434791447 50434539600 50434539592 50434140330 50434140271 50297507761 50228182567 50226835046 50226167918 50225887887 50225562076 50225394979 50225392218 50222277521; do
+            data=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id")
+            status=$(printf '%s' "$data" | jq -r '.status')
+            conclusion=$(printf '%s' "$data" | jq -r '.conclusion')
+            if [[ "$status" == completed && "$conclusion" =~ ^(failure|skipped|cancelled)$ ]]; then
+              gh api --method DELETE "repos/$GITHUB_REPOSITORY/actions/runs/$id"
+              echo "Removed $id ($conclusion)"
+            fi
+          done

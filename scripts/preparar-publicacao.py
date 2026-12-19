@@ -75,7 +75,7 @@ def invitations(root):
         if p.is_symlink() or not p.is_dir() or not re.fullmatch(r"[a-z0-9][a-z0-9-]*",p.name):
             raise ValueError("Arquivo solto ou nome de pasta inválido: "+p.name)
         if not (p/"index.html").is_file():
-            raise ValueError("Falta index.html em "+p.name)
+            raise ValueError("Falta index.html em "+p.name+". Use exatamente index.html, sem números ou parênteses. Arquivos HTML encontrados: "+", ".join(sorted(x.name for x in p.glob("*.html"))))
         result.append(p)
     if not LEGACY.issubset({p.name for p in result}):
         raise ValueError("Uma pasta de convite já publicado desapareceu.")

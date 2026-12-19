@@ -52,6 +52,7 @@ class TestBuild(unittest.TestCase):
     def test_melissa_config_and_music(self):
         p=Path("melissa1ano")
         cfg=m.read_config(p)
+        self.assertTrue((p/"index.html").is_file(), "Melissa: o arquivo precisa se chamar index.html (sem números ou parênteses). Encontrados: "+", ".join(sorted(x.name for x in p.glob("*.html"))))
         html=(p/"index.html").read_text(encoding="utf-8")
         self.assertEqual(cfg["media"]["music"],"music.mp3")
         self.assertIn('id="kg-music" src="music.mp3"',html)
