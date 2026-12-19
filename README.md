@@ -11,8 +11,8 @@ Domínio: `https://digital.kgconvites.com.br/`.
 3. Para a prévia do WhatsApp, prefira um único arquivo `preview.jpg`, `preview.png`, `preview.webp` ou `preview.jpeg`, na pasta do convite ou em `imagens/`. Informe `media.preview` e `sharing.title` / `sharing.description` no JSON; a automação gera as metatags estáticas para novos convites. Se houver música, informe `media.music` e faça a reprodução começar apenas após a interação do convidado.
 4. Teste a prévia do convite antes de publicar. Peça uma prévia funcional ao assistente ou use um servidor local; abrir o arquivo HTML diretamente pode impedir a leitura do JSON.
 5. No GitHub, selecione `main` (a versão principal), clique em **Add file → Upload files**, envie a pasta inteira e confirme **Commit changes** na `main`. Não substitua a página `index.html` da raiz. Não é necessário criar outra branch ou abrir pull request para a rotina de convites.
-6. Em **Actions**, aguarde o resultado verde de **Validar convites KG**. Corrija arquivos faltantes, nomes ou referências quebradas antes de publicar.
-7. Com a arte e os dados aprovados, use a publicação manual descrita abaixo. Confira envelope, vídeo, música, localização, confirmação de presença, presentes e compartilhamento no celular antes de entregar.
+6. Com a arte e os dados aprovados, use a publicação manual descrita abaixo. O único workflow, **Publicar KG Convites**, valida os arquivos antes de publicar. Se houver erro, nada é publicado; corrija e tente novamente.
+7. Confira envelope, vídeo, música, localização, confirmação de presença, presentes e compartilhamento no celular antes de entregar.
 
 **Importante:** salvar arquivos na `main` não publica automaticamente, mas cada publicação manual inclui o estado completo da `main`. Trabalhe em um convite de cada vez ou garanta que todas as mudanças pendentes estejam aprovadas antes de publicar.
 
@@ -26,7 +26,7 @@ Domínio: `https://digital.kgconvites.com.br/`.
 
 ## Dica importante ao atualizar um convite
 
-Substitua o arquivo **index.html** na pasta existente pelo novo arquivo com o mesmo nome exato. Se o navegador baixar como `index (23).html`, renomeie no computador antes de enviar. Não apague o index anterior separadamente. Salve os arquivos na main, espere o teste verde e publique manualmente.
+Substitua o arquivo **index.html** na pasta existente pelo novo arquivo com o mesmo nome exato. Se o navegador baixar como `index (23).html`, renomeie no computador antes de enviar. Não apague o index anterior separadamente. Salve os arquivos na main e publique manualmente após aprovar. A própria publicação executa os testes antes de colocar no ar.
 
 ## Publicação manual
 
@@ -45,7 +45,7 @@ O endereço do novo convite será `https://digital.kgconvites.com.br/nome-da-pas
 - `_redirects`: compatibilidade com links antigos.
 - `casamentowesleyemaysa/`, `melissa1ano/`, `save-the-date/`: convites existentes.
 - `scripts/` e `tests/`: ferramentas de validação.
-- `.github/workflows/`: validação e publicação manual.
+- `.github/workflows/publicar.yml`: única automação, com validação e publicação manual.
 
 ## Proteções
 

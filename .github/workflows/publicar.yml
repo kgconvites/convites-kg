@@ -37,3 +37,24 @@ jobs:
         run: |
           test -n "$CLOUDFLARE_API_TOKEN"
           "${{ runner.temp }}/kg-wrangler/node_modules/.bin/wrangler" pages deploy "${{ runner.temp }}/kg-publicacao" --project-name=convites-kg --branch=main --commit-hash="$GITHUB_SHA"
+
+  limpar-historico:
+    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.head_commit.message == 'Mantem somente workflow de publicacao KG' }}
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - name: Remover histórico dos workflows desativados
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for id in 50435223330 50435132624 50297507879 50228188053 50228182688 50228129984 50228109173 50228103124 50227943889 50226857110 50226835007 50226743769 50226725542 50226720687 50226167911 50226103957 50226099103 50225999780 50225999687 50225887922 50225672347 50225669403 50225561947 50225394636 50223059681 50222923927 50222413118 50221976295 50221796383; do
+            data=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id")
+            status=$(printf '%s' "$data" | jq -r '.status')
+            name=$(printf '%s' "$data" | jq -r '.name')
+            if [[ "$status" == completed && "$name" != "Publicar KG Convites" ]]; then
+              gh api --method DELETE "repos/$GITHUB_REPOSITORY/actions/runs/$id"
+              echo "Removed $id"
+            fi
+          done
