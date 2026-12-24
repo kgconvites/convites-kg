@@ -185,7 +185,7 @@ def optimize(folder):
     parser=Page()
     parser.feed(source)
     ref=parser.meta.get("og:image","")
-    matches=[p for d in (folder,folder/"imagens") if d.is_dir() for p in d.iterdir() if p.is_file() and p.name.lower() in PREVIEW_NAMES]
+    matches=sorted(p for p in folder.rglob("*") if p.is_file() and not p.is_symlink() and p.name.lower() in PREVIEW_NAMES)
     if ref:
         u=urlsplit(ref)
         ref_name=Path(unquote(u.path)).name.lower()
