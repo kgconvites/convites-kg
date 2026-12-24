@@ -88,9 +88,7 @@ def read_config(folder):
     """O JSON contém os dados editáveis; convites legados não são migrados à força."""
     path=folder/"config.json"
     if not path.is_file():
-        if folder.name in LEGACY:
-            return None
-        raise ValueError("Falta config.json em "+folder.name)
+        return None
     try:
         cfg=json.loads(path.read_text(encoding="utf-8"))
         if cfg.get("schemaVersion")!=1:
@@ -137,6 +135,8 @@ def sync_config_sharing(folder):
     if folder.name in LEGACY:
         return
     cfg=read_config(folder)
+    if cfg is None:
+        return
     index=folder/"index.html"
     text=index.read_text(encoding="utf-8-sig")
     canonical="https://"+DOMAIN+"/"+folder.name+"/"
