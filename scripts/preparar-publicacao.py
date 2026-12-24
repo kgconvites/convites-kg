@@ -17,7 +17,7 @@ INTERNAL = {".git", ".github", "scripts", "tests", "README.md", ".gitignore", ".
 LEGACY = {"casamentowesleyemaysa", "melissa1ano", "save-the-date"}
 PROTECTED_TREE = "d610dc5fe5bbd6e02d86b90873fabd3f1ecc9df4"
 MAX_FILE = 25 * 1024 * 1024
-PREVIEW_NAMES = ["preview.jpg", "preview.jpeg", "preview.png", "preview.webp"]
+PREVIEW_NAMES = [stem+ext for stem in ("preview","previa","prévia") for ext in (".jpg",".jpeg",".png",".webp")]
 
 class Page(HTMLParser):
     def __init__(self):
@@ -185,18 +185,28 @@ def optimize(folder):
     parser=Page()
     parser.feed(source)
     ref=parser.meta.get("og:image","")
+    matches=[p for d in (folder,folder/"imagens") if d.is_dir() for p in d.iterdir() if p.is_file() and p.name.lower() in PREVIEW_NAMES]
     if ref:
         u=urlsplit(ref)
-        if u.netloc and u.hostname!=DOMAIN:
+        ref_name=Path(unquote(u.path)).name.lower()
+        placeholder=bool(u.hostname and u.hostname.lower()=="seu-site.netlify.app")
+        if u.netloc and u.hostname!=DOMAIN and not placeholder:
             return
-        if Path(unquote(u.path)).name.lower() not in PREVIEW_NAMES:
+        if ref_name not in PREVIEW_NAMES:
             return
-    matches=[d/n for d in [folder,folder/"imagens"] for n in PREVIEW_NAMES if (d/n).is_file()]
-    if ref:
-        ref_name=Path(unquote(urlsplit(ref).path)).name
-        matches=[p for p in matches if p.name==ref_name]
-        target=local_target(folder.parent,index,ref)
-        matches=[p for p in matches if p.resolve()==target]
+        if not placeholder:
+            target=local_target(folder.parent,index,ref)
+            exact=[p for p in matches if p.resolve()==target]
+            if exact:
+                matches=exact
+            else:
+                named=[p for p in matches if p.name.lower()==ref_name]
+                if named:
+                    matches=named
+        else:
+            named=[p for p in matches if p.name.lower()==ref_name]
+            if named:
+                matches=named
     if len(matches)!=1:
         print("AVISO: prévia padrão única não encontrada em",folder.name)
         return
@@ -242,6 +252,7 @@ def optimize(folder):
             if not n:raise ValueError("HTML sem fechamento de head")
         return text
     source=set_og(source,"og:image",url)
+    source=set_meta(source,"og:url","https://"+DOMAIN+"/"+folder.name+"/")
     if "og:image:secure_url" in parser.meta:
         source=set_og(source,"og:image:secure_url",url)
     index.write_text(source,encoding="utf-8")
