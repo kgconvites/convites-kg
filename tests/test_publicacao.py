@@ -36,7 +36,7 @@ class TestBuild(unittest.TestCase):
         import json
         with tempfile.TemporaryDirectory() as tmp:
             p=Path(tmp)/"novo-convite";p.mkdir()
-            with self.assertRaises(ValueError):m.read_config(p)
+            self.assertIsNone(m.read_config(p))
             (p/"index.html").write_text('<html><head></head><body>Teste</body></html>',encoding="utf-8")
             (p/"preview.jpg").write_bytes(b"preview")
             cfg={"schemaVersion":1,"event":{"name":"Teste","title":"Festa","date":"2027-01-30T17:30:00-03:00"},"links":{},"media":{"preview":"preview.jpg","music":""},"sharing":{"title":"Aniversário","description":"Convite de teste"}}
