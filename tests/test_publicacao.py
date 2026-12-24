@@ -32,7 +32,7 @@ class TestBuild(unittest.TestCase):
             self.assertTrue((p/"preview-otimizada.jpg").exists())
             self.assertIn("https://digital.kgconvites.com.br/novo-convite/preview-otimizada.jpg",(p/"index.html").read_text())
             with Image.open(p/"preview-otimizada.jpg") as im:self.assertLessEqual(max(im.size),1200)
-    def test_json_required_and_sharing(self):
+    def test_json_optional_and_sharing(self):
         import json
         with tempfile.TemporaryDirectory() as tmp:
             p=Path(tmp)/"novo-convite";p.mkdir()
