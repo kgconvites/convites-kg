@@ -182,6 +182,18 @@ def optimize(folder):
         return
     index=folder/"index.html"
     source=index.read_text(encoding="utf-8-sig")
+    # Normaliza HTML antigo que não declara head/body antes de gerar as tags OG.
+    if not re.search(r"<head\\b",source,re.I):
+        source,n=re.subn(r"(<html\\b[^>]*>)",r"\\1\\n<head>\\n",source,count=1,flags=re.I)
+        if n:
+            close=re.search(r"</style\\s*>",source,re.I)
+            if close:
+                pos=close.end()
+                source=source[:pos]+"\\n</head>\\n<body>\\n"+source[pos:]
+                if not re.search(r"</body\\s*>",source,re.I):
+                    source+="\\n</body>\\n"
+                if not re.search(r"</html\\s*>",source,re.I):
+                    source+="\\n</html>\\n"
     parser=Page()
     parser.feed(source)
     ref=parser.meta.get("og:image","")
